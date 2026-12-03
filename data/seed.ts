@@ -106,6 +106,58 @@ export const SEED_SUBJECTS: Subject[] = [
     orderIndex: 1,
     isPublished: true,
   },
+  {
+    id: "22222222-2222-4222-8222-222222222205",
+    levelId: "11111111-1111-4111-8111-111111111101",
+    levelSlug: "primaria",
+    slug: "primaria-ciencias-ciclo-agua",
+    name: "Exploradores de la Naturaleza",
+    description:
+      "Descubre el ciclo del agua, los estados de la materia y los ecosistemas vivos.",
+    iconName: "Leaf",
+    colorHex: "#14b8a6",
+    orderIndex: 2,
+    isPublished: true,
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222206",
+    levelId: "11111111-1111-4111-8111-111111111102",
+    levelSlug: "secundaria",
+    slug: "secundaria-historia-moderna",
+    name: "Historia en Conexión",
+    description:
+      "Comprende las causas tecnológicas y sociales de la Revolución Industrial.",
+    iconName: "Globe",
+    colorHex: "#3b82f6",
+    orderIndex: 2,
+    isPublished: true,
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222207",
+    levelId: "11111111-1111-4111-8111-111111111103",
+    levelSlug: "preparatoria",
+    slug: "preparatoria-argumentacion-critica",
+    name: "Lectura Crítica y Argumentación",
+    description:
+      "Detecta falacias lógicas, identifica tesis centrales y evalúa evidencias en ensayos.",
+    iconName: "PenTool",
+    colorHex: "#a855f7",
+    orderIndex: 2,
+    isPublished: true,
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222208",
+    levelId: "11111111-1111-4111-8111-111111111104",
+    levelSlug: "universidad",
+    slug: "universidad-finanzas-van",
+    name: "Finanzas e Evaluación de Proyectos",
+    description:
+      "Calcula el Valor Actual Neto (VAN), tasas de descuento y rentabilidad de inversión.",
+    iconName: "TrendingUp",
+    colorHex: "#eab308",
+    orderIndex: 2,
+    isPublished: true,
+  },
 ];
 
 export const SEED_UNITS: Unit[] = [
@@ -139,6 +191,34 @@ export const SEED_UNITS: Unit[] = [
     title: "Unidad 1: Análisis Asintótico Big-O",
     description:
       "Compara tasas de crecimiento temporal y espacial para diseñar software escalable.",
+    orderIndex: 1,
+  },
+  {
+    id: "33333333-3333-4333-8333-333333333305",
+    subjectId: "22222222-2222-4222-8222-222222222205",
+    title: "Unidad 1: El Viaje del Agua",
+    description: "Reconoce las etapas del ciclo hidrológico y sus cambios de estado.",
+    orderIndex: 1,
+  },
+  {
+    id: "33333333-3333-4333-8333-333333333306",
+    subjectId: "22222222-2222-4222-8222-222222222206",
+    title: "Unidad 1: La Revolución Industrial",
+    description: "Relaciona la máquina de vapor con la transformación urbana y laboral.",
+    orderIndex: 1,
+  },
+  {
+    id: "33333333-3333-4333-8333-333333333307",
+    subjectId: "22222222-2222-4222-8222-222222222207",
+    title: "Unidad 1: Estructura Argumentativa y Falacias",
+    description: "Distingue premisas sólidas de ataques personales o falsos dilemas.",
+    orderIndex: 1,
+  },
+  {
+    id: "33333333-3333-4333-8333-333333333308",
+    subjectId: "22222222-2222-4222-8222-222222222208",
+    title: "Unidad 1: Valor del Dinero en el Tiempo",
+    description: "Descuenta flujos futuros y aplica el criterio de decisión del VAN.",
     orderIndex: 1,
   },
 ];
@@ -238,6 +318,50 @@ export const SEED_LESSONS: Lesson[] = [
     estimatedMinutes: 6,
     orderIndex: 2,
     prerequisiteLessonId: "44444444-4444-4444-8444-444444444407",
+  },
+  {
+    id: "44444444-4444-4444-8444-444444444409",
+    unitId: "33333333-3333-4333-8333-333333333305",
+    slug: "el-ciclo-del-agua",
+    title: "Del Mar a las Nubes",
+    objective: "Ordenar evaporación, condensación y precipitación.",
+    xpReward: 20,
+    estimatedMinutes: 3,
+    orderIndex: 1,
+    prerequisiteLessonId: null,
+  },
+  {
+    id: "44444444-4444-4444-8444-444444444410",
+    unitId: "33333333-3333-4333-8333-333333333306",
+    slug: "vapor-carbon-y-fabricas",
+    title: "Vapor, Carbón y Fábricas",
+    objective: "Comprender el impacto energético y urbano del siglo XVIII.",
+    xpReward: 25,
+    estimatedMinutes: 4,
+    orderIndex: 1,
+    prerequisiteLessonId: null,
+  },
+  {
+    id: "44444444-4444-4444-8444-444444444411",
+    unitId: "33333333-3333-4333-8333-333333333307",
+    slug: "detector-de-falacias",
+    title: "Detector de Falacias",
+    objective: "Identificar falacias Ad Hominem y la tesis central de un ensayo.",
+    xpReward: 35,
+    estimatedMinutes: 4,
+    orderIndex: 1,
+    prerequisiteLessonId: null,
+  },
+  {
+    id: "44444444-4444-4444-8444-444444444412",
+    unitId: "33333333-3333-4333-8333-333333333308",
+    slug: "calculo-del-van",
+    title: "Valor Actual Neto (VAN)",
+    objective: "Evaluar si un proyecto de inversión crea valor financiero.",
+    xpReward: 45,
+    estimatedMinutes: 6,
+    orderIndex: 1,
+    prerequisiteLessonId: null,
   },
 ];
 
@@ -493,5 +617,230 @@ export const SEED_QUESTIONS: Question[] = [
     answerKey: {
       isTrue: false,
     },
+  },
+  // Preguntas adicionales para enriquecer todas las lecciones
+  {
+    id: "55555555-5555-4555-8555-555555555513",
+    lessonId: "44444444-4444-4444-8444-444444444401",
+    exerciseType: "true_false",
+    prompt: "Piensa en el tamaño de las rebanadas y responde:",
+    explanation:
+      "Dividir un pastel entre 2 deja porciones cuatro veces más grandes que dividirlo entre 8.",
+    points: 10,
+    orderIndex: 3,
+    payload: {
+      statement: "1/2 de un pastel es una porción más grande que 1/8 del mismo pastel.",
+    },
+    answerKey: { isTrue: true },
+  },
+  {
+    id: "55555555-5555-4555-8555-555555555514",
+    lessonId: "44444444-4444-4444-8444-444444444402",
+    exerciseType: "multiple_choice",
+    prompt: "¿Cuánto suman 2/6 + 3/6?",
+    explanation:
+      "Con igual denominador (6), sumamos los numeradores (2 + 3 = 5) y conservamos el denominador: 5/6.",
+    points: 10,
+    orderIndex: 2,
+    payload: {
+      options: [
+        { id: "f-a", text: "5/6" },
+        { id: "f-b", text: "5/12" },
+        { id: "f-c", text: "6/5" },
+        { id: "f-d", text: "1/6" },
+      ],
+    },
+    answerKey: { correctOptionId: "f-a" },
+  },
+  {
+    id: "55555555-5555-4555-8555-555555555515",
+    lessonId: "44444444-4444-4444-8444-444444444404",
+    exerciseType: "ordering",
+    prompt: "Ordena los pasos para despejar la ecuación 2(x - 3) = 10:",
+    explanation:
+      "Dividimos ambos miembros entre 2 para obtener x - 3 = 5 y finalmente sumamos 3 para hallar x = 8.",
+    points: 15,
+    orderIndex: 2,
+    payload: {
+      items: [
+        { id: "st-2", text: "Simplificar la igualdad a x - 3 = 5" },
+        { id: "st-1", text: "Dividir ambos lados de la ecuación entre 2" },
+        { id: "st-3", text: "Sumar 3 en ambos lados para obtener x = 8" },
+      ],
+    },
+    answerKey: { correctOrderIds: ["st-1", "st-2", "st-3"] },
+  },
+  {
+    id: "55555555-5555-4555-8555-555555555516",
+    lessonId: "44444444-4444-4444-8444-444444444406",
+    exerciseType: "multiple_choice",
+    prompt:
+      "En el vacío (sin resistencia del aire), se sueltan a la vez una esfera de acero de 5 kg y una pluma desde la misma altura. ¿Cuál llega primero al suelo?",
+    explanation:
+      "En ausencia de rozamiento con el aire, todos los cuerpos caen con la misma aceleración gravitatoria g ≈ 9.81 m/s².",
+    points: 15,
+    orderIndex: 2,
+    payload: {
+      options: [
+        { id: "g-1", text: "Ambas llegan exactamente al mismo tiempo" },
+        { id: "g-2", text: "La esfera de acero por tener mayor masa" },
+        { id: "g-3", text: "La pluma por tener menor inercia" },
+      ],
+    },
+    answerKey: { correctOptionId: "g-1" },
+  },
+  {
+    id: "55555555-5555-4555-8555-555555555517",
+    lessonId: "44444444-4444-4444-8444-444444444408",
+    exerciseType: "multiple_choice",
+    prompt:
+      "Para resolver Two-Sum (hallar dos elementos que sumen K en un arreglo desordenado) en tiempo O(n), ¿qué estructura auxiliar conviene usar?",
+    explanation:
+      "Un diccionario Hash almacena cada valor visitado y permite verificar en O(1) promedio si el complemento (K - x) ya apareció.",
+    points: 20,
+    orderIndex: 2,
+    payload: {
+      options: [
+        { id: "ts-1", text: "Un Hash Map (valor → índice) con O(n) de memoria" },
+        { id: "ts-2", text: "Una cola FIFO sin índices" },
+        { id: "ts-3", text: "Un doble bucle anidado O(n²)" },
+      ],
+    },
+    answerKey: { correctOptionId: "ts-1" },
+  },
+  // Segundas materias por nivel
+  {
+    id: "55555555-5555-4555-8555-555555555518",
+    lessonId: "44444444-4444-4444-8444-444444444409",
+    exerciseType: "ordering",
+    prompt: "Ordena el viaje de una gota de agua desde el océano calentado por el sol:",
+    explanation:
+      "Primero el agua líquida se evapora, luego se condensa en nubes frías y finalmente cae como precipitación.",
+    points: 15,
+    orderIndex: 1,
+    payload: {
+      items: [
+        { id: "ag-2", text: "Condensación: el vapor forma gotitas en las nubes" },
+        { id: "ag-1", text: "Evaporación: el sol calienta el agua del mar" },
+        { id: "ag-3", text: "Precipitación: el agua cae en forma de lluvia" },
+      ],
+    },
+    answerKey: { correctOrderIds: ["ag-1", "ag-2", "ag-3"] },
+  },
+  {
+    id: "55555555-5555-4555-8555-555555555519",
+    lessonId: "44444444-4444-4444-8444-444444444409",
+    exerciseType: "fill_blank",
+    prompt: "Identifica la fórmula química del agua pura (respeta mayúsculas):",
+    explanation:
+      "Cada molécula de agua está formada por 2 átomos de Hidrógeno (H) y 1 átomo de Oxígeno (O): H2O.",
+    points: 10,
+    orderIndex: 2,
+    payload: {
+      sentenceTemplate: "La fórmula química del agua es {{blank}}.",
+      wordBank: ["H2O", "CO2", "NaCl", "O2"],
+    },
+    answerKey: { acceptedValues: ["H2O"], caseSensitive: true },
+  },
+  {
+    id: "55555555-5555-4555-8555-555555555520",
+    lessonId: "44444444-4444-4444-8444-444444444410",
+    exerciseType: "multiple_choice",
+    prompt:
+      "¿Qué invención perfeccionada por James Watt impulsó las fábricas textiles y el ferrocarril en el siglo XVIII?",
+    explanation:
+      "La máquina de vapor alimentada por carbón liberó a la industria de depender exclusivamente de la fuerza hidráulica de los ríos.",
+    points: 10,
+    orderIndex: 1,
+    payload: {
+      options: [
+        { id: "h-1", text: "La máquina de vapor" },
+        { id: "h-2", text: "El reactor nuclear" },
+        { id: "h-3", text: "El telégrafo inalámbrico satelital" },
+      ],
+    },
+    answerKey: { correctOptionId: "h-1" },
+  },
+  {
+    id: "55555555-5555-4555-8555-555555555521",
+    lessonId: "44444444-4444-4444-8444-444444444410",
+    exerciseType: "true_false",
+    prompt: "Evalúa este cambio demográfico del siglo XIX:",
+    explanation:
+      "La concentración de fábricas generó un éxodo rural masivo hacia centros industriales urbanos.",
+    points: 10,
+    orderIndex: 2,
+    payload: {
+      statement:
+        "La Revolución Industrial aceleró el crecimiento de las ciudades mediante la migración campo-ciudad.",
+    },
+    answerKey: { isTrue: true },
+  },
+  {
+    id: "55555555-5555-4555-8555-555555555522",
+    lessonId: "44444444-4444-4444-8444-444444444411",
+    exerciseType: "multiple_choice",
+    prompt:
+      "«No debemos considerar el informe económico de la autora porque habla muy rápido». ¿Qué falacia se comete?",
+    explanation:
+      "La falacia Ad Hominem descalifica a la persona por un rasgo ajeno en vez de refutar sus argumentos.",
+    points: 15,
+    orderIndex: 1,
+    payload: {
+      options: [
+        { id: "fal-1", text: "Ad Hominem (ataque contra la persona)" },
+        { id: "fal-2", text: "Falsa analogía" },
+        { id: "fal-3", text: "Petición de principio" },
+      ],
+    },
+    answerKey: { correctOptionId: "fal-1" },
+  },
+  {
+    id: "55555555-5555-4555-8555-555555555523",
+    lessonId: "44444444-4444-4444-8444-444444444411",
+    exerciseType: "fill_blank",
+    prompt: "Completa el término clave de la redacción académica:",
+    explanation:
+      "La tesis es la postura o afirmación central que un texto argumentativo sostiene con razones y evidencias.",
+    points: 15,
+    orderIndex: 2,
+    payload: {
+      sentenceTemplate:
+        "La postura central que el autor defiende en un ensayo argumentativo se llama {{blank}}.",
+      wordBank: ["tesis", "anécdota", "índice", "glosario"],
+    },
+    answerKey: { acceptedValues: ["tesis"], caseSensitive: false },
+  },
+  {
+    id: "55555555-5555-4555-8555-555555555524",
+    lessonId: "44444444-4444-4444-8444-444444444412",
+    exerciseType: "fill_blank",
+    prompt:
+      "Inviertes 1000 hoy y recibes 1210 dentro de 1 año. Con una tasa de descuento anual del 10% (1.10), calcula el VAN:",
+    explanation:
+      "El valor presente del flujo es 1210 / 1.10 = 1100. Restando la inversión inicial de 1000 obtenemos VAN = 100.",
+    hint: "VAN = -1000 + (1210 / 1.10)",
+    points: 20,
+    orderIndex: 1,
+    payload: {
+      sentenceTemplate: "El Valor Actual Neto del proyecto es {{blank}}.",
+      wordBank: ["100", "210", "110", "-100"],
+    },
+    answerKey: { acceptedValues: ["100", "+100"], caseSensitive: false },
+  },
+  {
+    id: "55555555-5555-4555-8555-555555555525",
+    lessonId: "44444444-4444-4444-8444-444444444412",
+    exerciseType: "true_false",
+    prompt: "Analiza la interpretación financiera de un VAN igual a cero:",
+    explanation:
+      "Un VAN = 0 significa que el proyecto recupera el capital inicial y rinde exactamente la tasa mínima exigida (k).",
+    points: 20,
+    orderIndex: 2,
+    payload: {
+      statement:
+        "Un proyecto con VAN = 0 destruye valor porque no devuelve siquiera la inversión inicial.",
+    },
+    answerKey: { isTrue: false },
   },
 ];

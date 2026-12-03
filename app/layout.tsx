@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { EdulingoProvider } from "@/lib/store/edulingo-store";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -23,7 +24,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es">
-      <body className="min-h-screen bg-slate-50 text-slate-900">{children}</body>
+      <body className="min-h-screen bg-slate-50 text-slate-900">
+        <EdulingoProvider>{children}</EdulingoProvider>
+      </body>
     </html>
   );
 }

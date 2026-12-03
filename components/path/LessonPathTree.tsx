@@ -1,0 +1,158 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { Check, Crown, Lock, Play, Sparkles } from "lucide-react";
+import type { ResolvedLesson } from "@/lib/progression";
+import type { AcademicLevelSlug, Unit } from "@/types/edulingo";
+
+interface LessonPathTreeProps {
+  levelSlug: AcademicLevelSlug;
+  unit: Unit;
+  lessons: readonly ResolvedLesson[];
+  recommendedLessonId: string | null;
+}
+
+const BANNER_GRADIENT: Record<AcademicLevelSlug, string> = {
+  primaria: "from-emerald-500 to-teal-600",
+  secundaria: "from-sky-500 to-blue-600",
+  preparatoria: "from-violet-500 to-purple-600",
+  universidad: "from-amber-500 to-orange-600",
+};
+
+const NODE_UNLOCKED_STYLE: Record<AcademicLevelSlug, string> = {
+  primaria: "bg-emerald-500 border-emerald-700 hover:bg-emerald-400 text-white",
+  secundaria: "bg-sky-500 border-sky-700 hover:bg-sky-400 text-white",
+  preparatoria:
+    "bg-violet-500 border-violet-700 hover:bg-violet-400 text-white",
+  universidad: "bg-amber-500 border-amber-700 hover:bg-amber-400 text-white",
+};
+
+const OFFSETS = ["translate-x-0", "-translate-x-8", "translate-x-8"];
+
+export function LessonPathTree({
+  levelSlug,
+  unit,
+  lessons,
+  recommendedLessonId,
+}: LessonPathTreeProps) {
+  return (
+    <div className="overflow-hidden rounded-3xl border-2 border-slate-200 bg-white shadow-sm">
+      {/* Cabecera de la unidad */}
+      <div
+        className={`bg-gradient-to-r ${BANNER_GRADIENT[levelSlug]} p-5 text-white`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-extrabold uppercase tracking-wider text-white/80">
+            Ruta Interactiva de Lecciones
+          </span>
+          {recommendedLessonId && (
+            <Link
+              href={`/lesson/${recommendedLessonId}`}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white/20 px-3 py-1.5 text-xs font-extrabold text-white backdrop-blur hover:bg-white/30 transition-colors"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Continuar ruta</span>
+            </Link>
+          )}
+        </div>
+        <h2 className="mt-1.5 text-lg font-black leading-snug">{unit.title}</h2>
+        <p className="mt-1 text-xs text-white/90">{unit.description}</p>
+      </div>
+
+      {/* Camino serpenteante de nodos */}
+      <div className="flex flex-col items-center space-y-8 py-10 px-4 bg-[radial-gradient(#e2e8f0_1.2px,transparent_1.2px)] [background-size:18px_18px]">
+        {lessons.map((lesson, idx) => {
+          const isLocked = lesson.status === "locked";
+          const isCompleted = lesson.status === "completed";
+          const isRecommended = lesson.id === recommendedLessonId;
+          const offsetClass = OFFSETS[idx % OFFSETS.length] ?? "translate-x-0";
+
+          const nodeVisual = isLocked
+            ? "bg-slate-200 border-slate-300 text-slate-400 cursor-not-allowed"
+            : isCompleted
+            ? "bg-amber-400 border-amber-600 hover:bg-amber-300 text-amber-950"
+            : NODE_UNLOCKED_STYLE[levelSlug];
+
+          return (
+            <div
+              key={lesson.id}
+              className={`flex flex-col items-center ${offsetClass}`}
+            >
+              {isRecommended && !isLocked && (
+                <div className="mb-2.5 animate-bounce rounded-xl border-2 border-slate-200 bg-white px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-emerald-600 shadow-sm">
+                  {lesson.status === "in_progress"
+                    ? "¡En curso!"
+                    : "¡Jugar ahora!"}
+                </div>
+              )}
+
+              {isLocked ? (
+                <div
+                  aria-disabled="true"
+                  title="Completa la lección anterior para desbloquear este nodo"
+                  className={`relative flex h-20 w-20 items-center justify-center rounded-full border-b-[6px] ${nodeVisual}`}
+                >
+                  <Lock className="h-7 w-7" />
+                </div>
+              ) : (
+                <Link
+                  href={`/lesson/${lesson.id}`}
+                  className={`relative flex h-20 w-20 items-center justify-center rounded-full border-b-[6px] transition-all active:translate-y-1 active:border-b-2 ${nodeVisual} ${
+                    isRecommended
+                      ? "ring-4 ring-emerald-500/30 ring-offset-4"
+                      : ""
+                  }`}
+                >
+                  {isCompleted ? (
+                    <Check className="h-9 w-9 stroke-[3]" />
+                  ) : (
+                    <Play className="ml-0.5 h-8 w-8 fill-current" />
+                  )}
+
+                  {/* Insignia de coronas ganadas */}
+                  <span className="absolute -bottom-1.5 -right-1.5 flex h-7 min-w-7 items-center justify-center gap-0.5 rounded-full border-2 border-white bg-amber-400 px-1.5 text-[11px] font-black text-amber-950 shadow">
+                    <Crown className="h-3 w-3 fill-current" />
+                    <span>{lesson.crowns}</span>
+                  </span>
+                </Link>
+              )}
+
+              {/* Tarjeta descriptiva del nodo */}
+              <div className="mt-3 max-w-[240px] text-center">
+                <div className="text-sm font-extrabold leading-tight text-slate-900">
+                  {lesson.title}
+                </div>
+                <p className="mt-0.5 text-xs text-slate-500 line-clamp-2">
+                  {lesson.objective}
+                </p>
+                <div className="mt-1.5 flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-bold">
+                  <span className="rounded-md bg-amber-100 px-2 py-0.5 text-amber-800">
+                    +{lesson.xpReward} XP
+                  </span>
+                  <span className="text-slate-400">
+                    • {lesson.estimatedMinutes} min
+                  </span>
+                  {lesson.bestScorePercent > 0 && (
+                    <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-emerald-800">
+                      Mejor: {lesson.bestScorePercent}%
+                    </span>
+                  )}
+                </div>
+
+                {!isLocked && (
+                  <Link
+                    href={`/lesson/${lesson.id}`}
+                    className="mt-2.5 inline-flex items-center justify-center rounded-xl border-2 border-slate-200 bg-white px-3.5 py-1.5 text-xs font-extrabold text-slate-700 hover:border-emerald-400 hover:text-emerald-700 transition-colors"
+                  >
+                    {isCompleted ? "Practicar de nuevo" : "Iniciar lección →"}
+                  </Link>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
