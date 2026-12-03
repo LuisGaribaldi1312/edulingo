@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Award,
@@ -26,6 +26,7 @@ import {
   resolveLessonsWithStatus,
 } from "@/lib/progression";
 import { useEdulingo } from "@/lib/store/edulingo-store";
+import type { UniversityCareerSlug } from "@/types/edulingo";
 
 export default function HomePage() {
   const {
@@ -41,6 +42,10 @@ export default function HomePage() {
     refillAllHearts,
   } = useEdulingo();
 
+  const [activeCareer, setActiveCareer] = useState<UniversityCareerSlug>(
+    "ingenieria-computacion"
+  );
+
   const activeLevel = useMemo(
     () =>
       SEED_LEVELS.find((l) => l.slug === profile.activeLevelSlug) ??
@@ -48,13 +53,16 @@ export default function HomePage() {
     [profile.activeLevelSlug]
   );
 
-  const levelSubjects = useMemo(
-    () =>
-      SEED_SUBJECTS.filter((s) => s.levelSlug === activeLevel.slug).sort(
-        (a, b) => a.orderIndex - b.orderIndex
-      ),
-    [activeLevel.slug]
-  );
+  const levelSubjects = useMemo(() => {
+    const byLevel = SEED_SUBJECTS.filter(
+      (s) => s.levelSlug === activeLevel.slug
+    );
+    const filtered =
+      activeLevel.slug === "universidad"
+        ? byLevel.filter((s) => s.careerSlug === activeCareer)
+        : byLevel;
+    return filtered.sort((a, b) => a.orderIndex - b.orderIndex);
+  }, [activeLevel.slug, activeCareer]);
 
   const selectedSubject = useMemo(
     () =>
@@ -100,6 +108,17 @@ export default function HomePage() {
             lessons={SEED_LESSONS}
             progressList={progressList}
             activeSubjectId={selectedSubject?.id ?? ""}
+            activeCareer={activeCareer}
+            onSelectCareer={(career) => {
+              setActiveCareer(career);
+              const firstOfCareer = SEED_SUBJECTS.find(
+                (s) =>
+                  s.levelSlug === "universidad" && s.careerSlug === career
+              );
+              if (firstOfCareer) {
+                setActiveSubject("universidad", firstOfCareer.id);
+              }
+            }}
             onSelectSubject={(subjectId) =>
               setActiveSubject(activeLevel.slug, subjectId)
             }

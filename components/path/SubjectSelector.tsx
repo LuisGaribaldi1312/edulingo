@@ -1,14 +1,16 @@
 "use client";
 
-import React from "react";
+import React, { useMemo, useState } from "react";
 import {
   Atom,
   BarChart3,
   BookOpen,
   BookText,
+  Briefcase,
   Calculator,
   Code2,
   Compass,
+  Cpu,
   Database,
   Dna,
   FlaskConical,
@@ -17,6 +19,7 @@ import {
   Leaf,
   PenTool,
   PieChart,
+  Search,
   Sigma,
   TrendingUp,
 } from "lucide-react";
@@ -29,6 +32,7 @@ import type {
   Lesson,
   Subject,
   Unit,
+  UniversityCareerSlug,
   UserLessonProgress,
 } from "@/types/edulingo";
 
@@ -39,6 +43,8 @@ interface SubjectSelectorProps {
   lessons: readonly Lesson[];
   progressList: readonly UserLessonProgress[];
   activeSubjectId: string;
+  activeCareer?: UniversityCareerSlug;
+  onSelectCareer?: (career: UniversityCareerSlug) => void;
   onSelectSubject: (subjectId: string) => void;
 }
 
@@ -89,85 +95,173 @@ export function SubjectSelector({
   lessons,
   progressList,
   activeSubjectId,
+  activeCareer,
+  onSelectCareer,
   onSelectSubject,
 }: SubjectSelectorProps) {
+  const [searchQuery, setSearchQuery] = useState<string>("");
+
+  const filteredSubjects = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return subjects;
+    return subjects.filter(
+      (s) =>
+        s.name.toLowerCase().includes(q) ||
+        s.description.toLowerCase().includes(q)
+    );
+  }, [subjects, searchQuery]);
+
   return (
     <div className="rounded-3xl border-2 border-slate-200 bg-white p-5 shadow-sm">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
           2. Materias de {level.name}
         </h2>
-        <span className="text-xs font-bold text-slate-500">
-          {subjects.length} materias
+        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-extrabold text-slate-700">
+          {filteredSubjects.length} / {subjects.length} materias
         </span>
       </div>
 
-      <p className="mb-4 rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">
-        {level.description}
-      </p>
-
-      <div className="space-y-3">
-        {subjects.map((subject) => {
-          const isSelected = subject.id === activeSubjectId;
-          const unitIds = new Set(
-            units
-              .filter((u) => u.subjectId === subject.id)
-              .map((u) => u.id)
-          );
-          const subjectLessons = lessons.filter((l) => unitIds.has(l.unitId));
-          const resolved = resolveLessonsWithStatus(
-            subjectLessons,
-            progressList
-          );
-          const completion = calculateSubjectCompletionPercent(resolved);
-
-          return (
+      {/* Selector de Carrera Universitaria */}
+      {level.slug === "universidad" && onSelectCareer && activeCareer && (
+        <div className="mb-4 space-y-2">
+          <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">
+            Elige tu Carrera Universitaria
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
             <button
-              key={subject.id}
               type="button"
-              onClick={() => onSelectSubject(subject.id)}
-              className={`w-full rounded-2xl border-2 p-4 text-left transition-all ${
-                isSelected
-                  ? "border-slate-800 border-b-4 bg-slate-50 shadow-sm"
-                  : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70"
+              onClick={() => {
+                onSelectCareer("ingenieria-computacion");
+                setSearchQuery("");
+              }}
+              className={`flex items-center gap-2.5 rounded-2xl border-2 border-b-4 px-3.5 py-2.5 text-left transition-all ${
+                activeCareer === "ingenieria-computacion"
+                  ? "border-amber-600 bg-amber-50 text-amber-950"
+                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
               }`}
             >
-              <div className="flex items-start gap-3">
-                <div
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white shadow-sm"
-                  style={{ backgroundColor: subject.colorHex }}
-                >
-                  {renderSubjectIcon(subject.iconName)}
+              <Cpu className="h-5 w-5 shrink-0 text-amber-600" />
+              <div className="min-w-0">
+                <div className="text-xs font-black leading-tight">
+                  Ingeniería en Computación
                 </div>
-
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-extrabold leading-snug text-slate-900">
-                      {subject.name}
-                    </h3>
-                    <span className="shrink-0 rounded-lg bg-slate-100 px-2 py-0.5 text-[11px] font-extrabold text-slate-700">
-                      {completion}%
-                    </span>
-                  </div>
-                  <p className="mt-1 line-clamp-2 text-xs text-slate-600">
-                    {subject.description}
-                  </p>
-
-                  {/* Barra de avance de la materia */}
-                  <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className="h-full rounded-full transition-all duration-300"
-                      style={{
-                        width: `${completion}%`,
-                        backgroundColor: subject.colorHex,
-                      }}
-                    />
-                  </div>
+                <div className="text-[11px] font-semibold text-slate-500">
+                  40 materias · 1,600 ejercicios
                 </div>
               </div>
             </button>
-          );
-        })}
+
+            <button
+              type="button"
+              onClick={() => {
+                onSelectCareer("administracion-empresas");
+                setSearchQuery("");
+              }}
+              className={`flex items-center gap-2.5 rounded-2xl border-2 border-b-4 px-3.5 py-2.5 text-left transition-all ${
+                activeCareer === "administracion-empresas"
+                  ? "border-amber-600 bg-amber-50 text-amber-950"
+                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              <Briefcase className="h-5 w-5 shrink-0 text-amber-600" />
+              <div className="min-w-0">
+                <div className="text-xs font-black leading-tight">
+                  Lic. en Administración de Empresas
+                </div>
+                <div className="text-[11px] font-semibold text-slate-500">
+                  40 materias · 1,600 ejercicios
+                </div>
+              </div>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Buscador instantáneo de materias */}
+      <div className="relative mb-3">
+        <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+        <input
+          type="search"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder={`Buscar entre ${subjects.length} materias...`}
+          className="w-full rounded-2xl border-2 border-slate-200 bg-slate-50 py-2 pl-10 pr-3 text-xs font-bold text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none"
+        />
+      </div>
+
+      <div className="max-h-[540px] space-y-2.5 overflow-y-auto pr-1">
+        {filteredSubjects.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-200 py-8 text-center text-xs font-bold text-slate-400">
+            No encontramos materias que coincidan con «{searchQuery}».
+          </div>
+        ) : (
+          filteredSubjects.map((subject) => {
+            const isSelected = subject.id === activeSubjectId;
+            const unitIds = new Set(
+              units
+                .filter((u) => u.subjectId === subject.id)
+                .map((u) => u.id)
+            );
+            const subjectLessons = lessons.filter((l) => unitIds.has(l.unitId));
+            const resolved = resolveLessonsWithStatus(
+              subjectLessons,
+              progressList
+            );
+            const completion = calculateSubjectCompletionPercent(resolved);
+
+            return (
+              <button
+                key={subject.id}
+                type="button"
+                onClick={() => onSelectSubject(subject.id)}
+                className={`w-full rounded-2xl border-2 p-3.5 text-left transition-all ${
+                  isSelected
+                    ? "border-slate-800 border-b-4 bg-slate-50 shadow-sm"
+                    : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70"
+                }`}
+              >
+                <div className="flex items-start gap-3">
+                  <div
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-sm"
+                    style={{ backgroundColor: subject.colorHex }}
+                  >
+                    {renderSubjectIcon(subject.iconName)}
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-xs sm:text-sm font-extrabold leading-snug text-slate-900">
+                        {subject.orderIndex}. {subject.name}
+                      </h3>
+                      <span className="shrink-0 rounded-lg bg-slate-100 px-2 py-0.5 text-[11px] font-extrabold text-slate-700">
+                        {completion}%
+                      </span>
+                    </div>
+                    <p className="mt-1 line-clamp-2 text-[11px] text-slate-600">
+                      {subject.description}
+                    </p>
+
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                        <div
+                          className="h-full rounded-full transition-all duration-300"
+                          style={{
+                            width: `${completion}%`,
+                            backgroundColor: subject.colorHex,
+                          }}
+                        />
+                      </div>
+                      <span className="text-[10px] font-extrabold text-slate-400">
+                        40 ejercicios
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </button>
+            );
+          })
+        )}
       </div>
     </div>
   );

@@ -10,9 +10,9 @@ import React, {
   useState,
 } from "react";
 import {
+  getCatalogQuestionById,
   SEED_LESSONS,
   SEED_LEVELS,
-  SEED_QUESTIONS,
   SEED_SUBJECTS,
   SEED_UNITS,
 } from "@/data/seed";
@@ -745,7 +745,7 @@ export function useEdulingo(): EdulingoContextValue {
 }
 
 export function findQuestionWithContext(questionId: string) {
-  const question = SEED_QUESTIONS.find((q) => q.id === questionId);
+  const question = getCatalogQuestionById(questionId);
   if (!question) return null;
   const lesson = SEED_LESSONS.find((l) => l.id === question.lessonId);
   const unit = lesson

@@ -10,6 +10,10 @@ export type AcademicLevelSlug =
   | "preparatoria"
   | "universidad";
 
+export type UniversityCareerSlug =
+  | "ingenieria-computacion"
+  | "administracion-empresas";
+
 export type ExerciseType =
   | "multiple_choice"
   | "fill_blank"
@@ -37,6 +41,9 @@ export interface Subject {
   id: string;
   levelId: string;
   levelSlug: AcademicLevelSlug;
+  /** Carrera universitaria (solo aplica cuando `levelSlug === 'universidad'`) */
+  careerSlug?: UniversityCareerSlug;
+  careerName?: string;
   slug: string;
   name: string;
   description: string;

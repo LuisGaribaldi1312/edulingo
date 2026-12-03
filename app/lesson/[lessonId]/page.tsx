@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { LessonPlayer } from "@/components/lesson/LessonPlayer";
 import {
+  getQuestionsForLesson,
   SEED_LESSONS,
-  SEED_QUESTIONS,
   SEED_SUBJECTS,
   SEED_UNITS,
 } from "@/data/seed";
@@ -38,9 +38,7 @@ export default async function LessonPage({ params }: LessonPageProps) {
     ? SEED_SUBJECTS.find((s) => s.id === unit.subjectId)
     : undefined;
 
-  const lessonQuestions = SEED_QUESTIONS.filter(
-    (q) => q.lessonId === lesson.id
-  ).sort((a, b) => a.orderIndex - b.orderIndex);
+  const lessonQuestions = getQuestionsForLesson(lesson.id);
 
   return (
     <LessonPlayer
