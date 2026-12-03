@@ -5,9 +5,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BookOpen,
+  Cloud,
   Flame,
   GraduationCap,
   Heart,
+  LogIn,
   RotateCcw,
   ShieldCheck,
   User,
@@ -18,6 +20,8 @@ import { useEdulingo } from "@/lib/store/edulingo-store";
 export function GamificationHud() {
   const pathname = usePathname();
   const {
+    authUserId,
+    syncStatus,
     profile,
     studentLevel,
     practiceMode,
@@ -97,8 +101,8 @@ export function GamificationHud() {
           </nav>
         </div>
 
-        {/* Estadísticas de Racha, XP, Modo Práctica y Corazones */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        {/* Estadísticas de Racha, XP, Modo Práctica, Corazones y Auth */}
+        <div className="flex items-center gap-2 sm:gap-2.5">
           <button
             type="button"
             onClick={() => togglePracticeMode()}
@@ -110,8 +114,8 @@ export function GamificationHud() {
             }`}
           >
             <ShieldCheck className="h-4 w-4" />
-            <span className="hidden md:inline">
-              {practiceMode ? "Modo Práctica: ON" : "Modo Estándar"}
+            <span className="hidden xl:inline">
+              {practiceMode ? "Práctica: ON" : "Estándar"}
             </span>
           </button>
 
@@ -138,6 +142,34 @@ export function GamificationHud() {
           >
             <Heart className="h-4 w-4 fill-rose-500 text-rose-500" />
             <span>{practiceMode ? "∞" : profile.hearts}</span>
+          </Link>
+
+          <Link
+            href="/auth"
+            title={
+              authUserId
+                ? "Cuenta conectada a Supabase Cloud"
+                : "Iniciar sesión o sincronizar con la nube"
+            }
+            className={`inline-flex items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-xs font-extrabold transition-all ${
+              authUserId
+                ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            {authUserId ? (
+              <>
+                <Cloud className="h-4 w-4 text-emerald-600" />
+                <span className="hidden sm:inline">
+                  {syncStatus === "syncing" ? "Sincronizando..." : "Nube ✓"}
+                </span>
+              </>
+            ) : (
+              <>
+                <LogIn className="h-4 w-4" />
+                <span className="hidden sm:inline">Entrar</span>
+              </>
+            )}
           </Link>
         </div>
       </div>

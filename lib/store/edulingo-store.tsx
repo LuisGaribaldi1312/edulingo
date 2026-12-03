@@ -6,6 +6,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import {
@@ -24,6 +25,15 @@ import {
   type StudentLevelInfo,
   updateStreak,
 } from "@/lib/gamification";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import {
+  fetchCloudStudentBundle,
+  mergeLocalAndCloudBundle,
+  upsertCloudLessonProgress,
+  upsertCloudMistake,
+  upsertCloudProfile,
+} from "@/lib/supabase/persistence";
 import type {
   AcademicLevelSlug,
   UserLessonProgress,
@@ -32,6 +42,12 @@ import type {
 } from "@/types/edulingo";
 
 const STORAGE_KEY = "edulingo_student_state_v1";
+
+export type CloudSyncStatus =
+  | "unconfigured"
+  | "guest"
+  | "syncing"
+  | "synced";
 
 interface PersistedStudentState {
   profile: UserProfile;
@@ -51,6 +67,10 @@ export interface CompleteLessonOutcome {
 
 interface EdulingoContextValue {
   hydrated: boolean;
+  isCloudConfigured: boolean;
+  authUserId: string | null;
+  authEmail: string | null;
+  syncStatus: CloudSyncStatus;
   profile: UserProfile;
   studentLevel: StudentLevelInfo;
   practiceMode: boolean;
@@ -73,6 +93,7 @@ interface EdulingoContextValue {
     totalQuestions: number;
     isPracticeSession?: boolean;
   }) => CompleteLessonOutcome;
+  signOutUser: () => Promise<void>;
   resetDemoProgress: () => void;
 }
 
@@ -87,8 +108,7 @@ function getLocalIsoDate(): string {
 function createDefaultState(): PersistedStudentState {
   const nowIso = new Date().toISOString();
   const defaultMap: Record<AcademicLevelSlug, string> = {
-    primaria:
-      SEED_SUBJECTS.find((s) => s.levelSlug === "primaria")?.id ?? "",
+    primaria: SEED_SUBJECTS.find((s) => s.levelSlug === "primaria")?.id ?? "",
     secundaria:
       SEED_SUBJECTS.find((s) => s.levelSlug === "secundaria")?.id ?? "",
     preparatoria:
@@ -122,7 +142,6 @@ function createDefaultState(): PersistedStudentState {
 function computeCrownsFromAccuracy(accuracyPercent: number): number {
   if (accuracyPercent >= 100) return 3;
   if (accuracyPercent >= 85) return 2;
-  if (accuracyPercent >= 60) return 1;
   return 1;
 }
 
@@ -142,7 +161,18 @@ const EdulingoContext = createContext<EdulingoContextValue | null>(null);
 export function EdulingoProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<PersistedStudentState>(createDefaultState);
   const [hydrated, setHydrated] = useState<boolean>(false);
+  const cloudConfigured = useMemo(() => isSupabaseConfigured(), []);
 
+  const [authUserId, setAuthUserId] = useState<string | null>(null);
+  const [authEmail, setAuthEmail] = useState<string | null>(null);
+  const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>(
+    cloudConfigured ? "guest" : "unconfigured"
+  );
+
+  const stateRef = useRef<PersistedStudentState>(state);
+  stateRef.current = state;
+
+  // 1. Hidratación local (Offline-First)
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -163,7 +193,7 @@ export function EdulingoProvider({ children }: { children: React.ReactNode }) {
         }
       }
     } catch {
-      // Si el almacenamiento está corrupto o deshabilitado, continuamos con el estado base
+      // Continuar con estado base si el almacenamiento local está restringido
     } finally {
       setHydrated(true);
     }
@@ -174,20 +204,128 @@ export function EdulingoProvider({ children }: { children: React.ReactNode }) {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
-      // Ignorar cuota excedida o modo incógnito restringido
+      // Ignorar errores de almacenamiento local lleno
     }
   }, [state, hydrated]);
 
-  const setActiveLevel = useCallback((slug: AcademicLevelSlug) => {
-    setState((prev) => ({
-      ...prev,
-      profile: {
-        ...prev.profile,
+  // 2. Suscripción a Supabase Auth + Sincronización Inicial Nube <-> Local
+  useEffect(() => {
+    if (!hydrated || !cloudConfigured) return;
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+
+    let mounted = true;
+
+    const handleSessionUser = async (
+      userId: string | null,
+      email: string | null,
+      displayMeta?: string
+    ) => {
+      if (!mounted) return;
+      setAuthUserId(userId);
+      setAuthEmail(email);
+
+      if (!userId) {
+        setSyncStatus("guest");
+        return;
+      }
+
+      setSyncStatus("syncing");
+      try {
+        const cloudBundle = await fetchCloudStudentBundle(supabase, userId);
+        const currentLocal = stateRef.current;
+        const friendlyName =
+          displayMeta || (email ? email.split("@")[0] ?? "Estudiante" : "Estudiante");
+
+        const { mergedProfile, mergedProgress, mergedMistakes } =
+          mergeLocalAndCloudBundle({
+            userId,
+            emailOrName: friendlyName,
+            localProfile: currentLocal.profile,
+            localProgress: currentLocal.progressList,
+            localMistakes: currentLocal.mistakes,
+            cloud: cloudBundle,
+          });
+
+        if (!mounted) return;
+        setState((prev) => ({
+          ...prev,
+          profile: mergedProfile,
+          progressList: mergedProgress,
+          mistakes: mergedMistakes,
+        }));
+
+        await upsertCloudProfile(supabase, mergedProfile);
+        await Promise.all([
+          ...mergedProgress.map((rec) =>
+            upsertCloudLessonProgress(supabase, userId, rec)
+          ),
+          ...mergedMistakes.map((mis) =>
+            upsertCloudMistake(supabase, userId, mis)
+          ),
+        ]);
+
+        if (mounted) {
+          setSyncStatus("synced");
+        }
+      } catch {
+        if (mounted) {
+          setSyncStatus("guest");
+        }
+      }
+    };
+
+    void supabase.auth.getUser().then(({ data }) => {
+      const user = data.user;
+      const metaName =
+        typeof user?.user_metadata?.display_name === "string"
+          ? user.user_metadata.display_name
+          : undefined;
+      void handleSessionUser(user?.id ?? null, user?.email ?? null, metaName);
+    });
+
+    const { data: authListener } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        const user = session?.user;
+        const metaName =
+          typeof user?.user_metadata?.display_name === "string"
+            ? user.user_metadata.display_name
+            : undefined;
+        void handleSessionUser(user?.id ?? null, user?.email ?? null, metaName);
+      }
+    );
+
+    return () => {
+      mounted = false;
+      authListener.subscription.unsubscribe();
+    };
+  }, [hydrated, cloudConfigured]);
+
+  const syncProfileIfAuthenticated = useCallback(
+    (nextProfile: UserProfile) => {
+      if (!authUserId) return;
+      const supabase = getSupabaseBrowserClient();
+      if (!supabase) return;
+      setSyncStatus("syncing");
+      void upsertCloudProfile(supabase, { ...nextProfile, id: authUserId })
+        .then(() => setSyncStatus("synced"))
+        .catch(() => setSyncStatus("guest"));
+    },
+    [authUserId]
+  );
+
+  const setActiveLevel = useCallback(
+    (slug: AcademicLevelSlug) => {
+      const nextProfile: UserProfile = {
+        ...stateRef.current.profile,
         activeLevelSlug: slug,
         updatedAt: new Date().toISOString(),
-      },
-    }));
-  }, []);
+      };
+      setState((prev) => ({ ...prev, profile: nextProfile }));
+      syncProfileIfAuthenticated(nextProfile);
+    },
+    [syncProfileIfAuthenticated]
+  );
 
   const setActiveSubject = useCallback(
     (levelSlug: AcademicLevelSlug, subjectId: string) => {
@@ -220,40 +358,39 @@ export function EdulingoProvider({ children }: { children: React.ReactNode }) {
   );
 
   const loseHeart = useCallback(() => {
-    setState((prev) => {
-      if (prev.practiceMode) {
-        return prev;
-      }
-      return {
-        ...prev,
-        profile: {
-          ...consumeHeart(prev.profile),
-          updatedAt: new Date().toISOString(),
-        },
-      };
-    });
-  }, []);
+    if (stateRef.current.practiceMode) return;
+    const nextProfile: UserProfile = {
+      ...consumeHeart(stateRef.current.profile),
+      updatedAt: new Date().toISOString(),
+    };
+    setState((prev) => ({ ...prev, profile: nextProfile }));
+    syncProfileIfAuthenticated(nextProfile);
+  }, [syncProfileIfAuthenticated]);
 
   const refillAllHearts = useCallback(() => {
-    setState((prev) => ({
-      ...prev,
-      profile: {
-        ...prev.profile,
-        hearts: prev.profile.maxHearts,
-        updatedAt: new Date().toISOString(),
-      },
-    }));
-  }, []);
+    const nextProfile: UserProfile = {
+      ...stateRef.current.profile,
+      hearts: stateRef.current.profile.maxHearts,
+      updatedAt: new Date().toISOString(),
+    };
+    setState((prev) => ({ ...prev, profile: nextProfile }));
+    syncProfileIfAuthenticated(nextProfile);
+  }, [syncProfileIfAuthenticated]);
 
-  const recordMistake = useCallback((questionId: string, lessonId: string) => {
-    const nowIso = new Date().toISOString();
-    setState((prev) => {
+  const recordMistake = useCallback(
+    (questionId: string, lessonId: string) => {
+      const nowIso = new Date().toISOString();
+      const prev = stateRef.current;
       const existingIdx = prev.mistakes.findIndex(
         (m) => m.questionId === questionId
       );
+
+      let targetMistake: UserMistake;
+      let nextMistakes: UserMistake[];
+
       if (existingIdx >= 0) {
         const current = prev.mistakes[existingIdx]!;
-        const updatedItem: UserMistake = {
+        targetMistake = {
           ...current,
           mistakeCount: current.mistakeCount + 1,
           masteryBox: 1,
@@ -261,107 +398,130 @@ export function EdulingoProvider({ children }: { children: React.ReactNode }) {
           lastMistakeAt: nowIso,
           resolved: false,
         };
-        const copy = [...prev.mistakes];
-        copy[existingIdx] = updatedItem;
-        return { ...prev, mistakes: copy };
+        nextMistakes = [...prev.mistakes];
+        nextMistakes[existingIdx] = targetMistake;
+      } else {
+        targetMistake = {
+          id: `mistake-${questionId}`,
+          userId: authUserId ?? prev.profile.id,
+          questionId,
+          lessonId,
+          mistakeCount: 1,
+          masteryBox: 1,
+          nextReviewAt: nowIso,
+          lastMistakeAt: nowIso,
+          resolved: false,
+        };
+        nextMistakes = [targetMistake, ...prev.mistakes];
       }
 
-      const newItem: UserMistake = {
-        id: `mistake-${questionId}`,
-        userId: prev.profile.id,
-        questionId,
-        lessonId,
-        mistakeCount: 1,
-        masteryBox: 1,
-        nextReviewAt: nowIso,
-        lastMistakeAt: nowIso,
-        resolved: false,
-      };
-      return {
-        ...prev,
-        mistakes: [newItem, ...prev.mistakes],
-      };
-    });
-  }, []);
+      setState((s) => ({ ...s, mistakes: nextMistakes }));
+
+      if (authUserId) {
+        const supabase = getSupabaseBrowserClient();
+        if (supabase) {
+          void upsertCloudMistake(supabase, authUserId, targetMistake);
+        }
+      }
+    },
+    [authUserId]
+  );
 
   const resolveMistakeAttempt = useCallback(
     (questionId: string, wasCorrect: boolean) => {
       const nowIso = new Date().toISOString();
-      setState((prev) => {
-        const idx = prev.mistakes.findIndex(
-          (m) => m.questionId === questionId
-        );
-        if (idx === -1) return prev;
-        const item = prev.mistakes[idx]!;
-        const nextBox = wasCorrect
-          ? (Math.min(5, item.masteryBox + 1) as 1 | 2 | 3 | 4 | 5)
-          : 1;
-        const resolved = wasCorrect && nextBox >= 3;
+      const prev = stateRef.current;
+      const idx = prev.mistakes.findIndex((m) => m.questionId === questionId);
+      if (idx === -1) return;
 
-        const nextMistakes = [...prev.mistakes];
-        nextMistakes[idx] = {
-          ...item,
-          masteryBox: nextBox,
-          mistakeCount: wasCorrect ? item.mistakeCount : item.mistakeCount + 1,
-          nextReviewAt: nextLeitnerReviewIso(nextBox),
-          lastMistakeAt: wasCorrect ? item.lastMistakeAt : nowIso,
-          resolved,
-        };
+      const item = prev.mistakes[idx]!;
+      const nextBox = wasCorrect
+        ? (Math.min(5, item.masteryBox + 1) as 1 | 2 | 3 | 4 | 5)
+        : 1;
+      const resolved = wasCorrect && nextBox >= 3;
 
-        // Recompensa motivacional: recuperar +1 corazón al dominar un error
-        const bonusHeart = wasCorrect
-          ? Math.min(prev.profile.maxHearts, prev.profile.hearts + 1)
-          : prev.profile.hearts;
+      const updatedMistake: UserMistake = {
+        ...item,
+        masteryBox: nextBox,
+        mistakeCount: wasCorrect ? item.mistakeCount : item.mistakeCount + 1,
+        nextReviewAt: nextLeitnerReviewIso(nextBox),
+        lastMistakeAt: wasCorrect ? item.lastMistakeAt : nowIso,
+        resolved,
+      };
 
-        return {
-          ...prev,
-          profile: {
-            ...prev.profile,
-            hearts: bonusHeart,
-            totalXp: wasCorrect ? prev.profile.totalXp + 5 : prev.profile.totalXp,
-            updatedAt: nowIso,
-          },
-          mistakes: nextMistakes,
-        };
-      });
-    },
-    []
-  );
+      const nextMistakes = [...prev.mistakes];
+      nextMistakes[idx] = updatedMistake;
 
-  const markLessonInProgress = useCallback((lessonId: string) => {
-    const nowIso = new Date().toISOString();
-    setState((prev) => {
-      const existing = prev.progressList.find((p) => p.lessonId === lessonId);
-      if (existing && existing.status === "completed") {
-        return prev;
-      }
-      if (existing) {
-        return {
-          ...prev,
-          progressList: prev.progressList.map((p) =>
-            p.lessonId === lessonId
-              ? { ...p, status: "in_progress", updatedAt: nowIso }
-              : p
-          ),
-        };
-      }
-      const created: UserLessonProgress = {
-        id: `prog-${lessonId}`,
-        userId: prev.profile.id,
-        lessonId,
-        status: "in_progress",
-        crowns: 0,
-        bestScorePercent: 0,
-        attemptsCount: 0,
-        completedAt: null,
+      const bonusHeart = wasCorrect
+        ? Math.min(prev.profile.maxHearts, prev.profile.hearts + 1)
+        : prev.profile.hearts;
+
+      const nextProfile: UserProfile = {
+        ...prev.profile,
+        hearts: bonusHeart,
+        totalXp: wasCorrect ? prev.profile.totalXp + 5 : prev.profile.totalXp,
         updatedAt: nowIso,
       };
-      return {
-        ...prev,
-        progressList: [...prev.progressList, created],
-      };
-    });
-  }, []);
+
+      setState((s) => ({
+        ...s,
+        profile: nextProfile,
+        mistakes: nextMistakes,
+      }));
+
+      if (authUserId) {
+        const supabase = getSupabaseBrowserClient();
+        if (supabase) {
+          void Promise.all([
+            upsertCloudProfile(supabase, { ...nextProfile, id: authUserId }),
+            upsertCloudMistake(supabase, authUserId, updatedMistake),
+          ]);
+        }
+      }
+    },
+    [authUserId]
+  );
+
+  const markLessonInProgress = useCallback(
+    (lessonId: string) => {
+      const nowIso = new Date().toISOString();
+      const prev = stateRef.current;
+      const existing = prev.progressList.find((p) => p.lessonId === lessonId);
+      if (existing && existing.status === "completed") {
+        return;
+      }
+
+      const targetRecord: UserLessonProgress = existing
+        ? { ...existing, status: "in_progress", updatedAt: nowIso }
+        : {
+            id: `prog-${lessonId}`,
+            userId: authUserId ?? prev.profile.id,
+            lessonId,
+            status: "in_progress",
+            crowns: 0,
+            bestScorePercent: 0,
+            attemptsCount: 0,
+            completedAt: null,
+            updatedAt: nowIso,
+          };
+
+      setState((s) => ({
+        ...s,
+        progressList: [
+          ...s.progressList.filter((p) => p.lessonId !== lessonId),
+          targetRecord,
+        ],
+      }));
+
+      if (authUserId) {
+        const supabase = getSupabaseBrowserClient();
+        if (supabase) {
+          void upsertCloudLessonProgress(supabase, authUserId, targetRecord);
+        }
+      }
+    },
+    [authUserId]
+  );
 
   const completeLessonSession = useCallback(
     (params: {
@@ -370,6 +530,7 @@ export function EdulingoProvider({ children }: { children: React.ReactNode }) {
       totalQuestions: number;
       isPracticeSession?: boolean;
     }): CompleteLessonOutcome => {
+      const currentSnap = stateRef.current;
       const lesson = SEED_LESSONS.find((l) => l.id === params.lessonId);
       const unit = lesson
         ? SEED_UNITS.find((u) => u.id === lesson.unitId)
@@ -386,16 +547,16 @@ export function EdulingoProvider({ children }: { children: React.ReactNode }) {
           ? Math.round((params.correctCount / params.totalQuestions) * 100)
           : 100;
 
-      const existingProgress = state.progressList.find(
+      const existingProgress = currentSnap.progressList.find(
         (p) => p.lessonId === params.lessonId
       );
       const isFirstCompletion = existingProgress?.status !== "completed";
 
       const todayIso = getLocalIsoDate();
       const streakResult = updateStreak({
-        currentStreak: state.profile.currentStreak,
-        longestStreak: state.profile.longestStreak,
-        lastActivityDate: state.profile.lastActivityDate,
+        currentStreak: currentSnap.profile.currentStreak,
+        longestStreak: currentSnap.profile.longestStreak,
+        lastActivityDate: currentSnap.profile.lastActivityDate,
         activityDate: todayIso,
       });
 
@@ -415,53 +576,61 @@ export function EdulingoProvider({ children }: { children: React.ReactNode }) {
       const crownsEarned = computeCrownsFromAccuracy(accuracyPercent);
       const nowIso = new Date().toISOString();
 
-      setState((prev) => {
-        const prevProg = prev.progressList.find(
-          (p) => p.lessonId === params.lessonId
-        );
-
-        const nextRecord: UserLessonProgress = prevProg
-          ? {
-              ...prevProg,
-              status: "completed",
-              crowns: Math.max(prevProg.crowns, crownsEarned),
-              bestScorePercent: Math.max(
-                prevProg.bestScorePercent,
-                accuracyPercent
-              ),
-              attemptsCount: prevProg.attemptsCount + 1,
-              completedAt: prevProg.completedAt ?? nowIso,
-              updatedAt: nowIso,
-            }
-          : {
-              id: `prog-${params.lessonId}`,
-              userId: prev.profile.id,
-              lessonId: params.lessonId,
-              status: "completed",
-              crowns: crownsEarned,
-              bestScorePercent: accuracyPercent,
-              attemptsCount: 1,
-              completedAt: nowIso,
-              updatedAt: nowIso,
-            };
-
-        const otherRecords = prev.progressList.filter(
-          (p) => p.lessonId !== params.lessonId
-        );
-
-        return {
-          ...prev,
-          profile: {
-            ...prev.profile,
-            totalXp: prev.profile.totalXp + totalXpEarned,
-            currentStreak: streakResult.currentStreak,
-            longestStreak: streakResult.longestStreak,
-            lastActivityDate: streakResult.lastActivityDate,
+      const nextRecord: UserLessonProgress = existingProgress
+        ? {
+            ...existingProgress,
+            status: "completed",
+            crowns: Math.max(existingProgress.crowns, crownsEarned),
+            bestScorePercent: Math.max(
+              existingProgress.bestScorePercent,
+              accuracyPercent
+            ),
+            attemptsCount: existingProgress.attemptsCount + 1,
+            completedAt: existingProgress.completedAt ?? nowIso,
             updatedAt: nowIso,
-          },
-          progressList: [...otherRecords, nextRecord],
-        };
-      });
+          }
+        : {
+            id: `prog-${params.lessonId}`,
+            userId: authUserId ?? currentSnap.profile.id,
+            lessonId: params.lessonId,
+            status: "completed",
+            crowns: crownsEarned,
+            bestScorePercent: accuracyPercent,
+            attemptsCount: 1,
+            completedAt: nowIso,
+            updatedAt: nowIso,
+          };
+
+      const nextProfile: UserProfile = {
+        ...currentSnap.profile,
+        totalXp: currentSnap.profile.totalXp + totalXpEarned,
+        currentStreak: streakResult.currentStreak,
+        longestStreak: streakResult.longestStreak,
+        lastActivityDate: streakResult.lastActivityDate,
+        updatedAt: nowIso,
+      };
+
+      setState((prev) => ({
+        ...prev,
+        profile: nextProfile,
+        progressList: [
+          ...prev.progressList.filter((p) => p.lessonId !== params.lessonId),
+          nextRecord,
+        ],
+      }));
+
+      if (authUserId) {
+        const supabase = getSupabaseBrowserClient();
+        if (supabase) {
+          setSyncStatus("syncing");
+          void Promise.all([
+            upsertCloudProfile(supabase, { ...nextProfile, id: authUserId }),
+            upsertCloudLessonProgress(supabase, authUserId, nextRecord),
+          ])
+            .then(() => setSyncStatus("synced"))
+            .catch(() => setSyncStatus("guest"));
+        }
+      }
 
       return {
         xpBreakdown: baseBreakdown,
@@ -471,8 +640,18 @@ export function EdulingoProvider({ children }: { children: React.ReactNode }) {
         newStreak: streakResult.currentStreak,
       };
     },
-    [state.profile, state.progressList]
+    [authUserId]
   );
+
+  const signOutUser = useCallback(async () => {
+    const supabase = getSupabaseBrowserClient();
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
+    setAuthUserId(null);
+    setAuthEmail(null);
+    setSyncStatus(cloudConfigured ? "guest" : "unconfigured");
+  }, [cloudConfigured]);
 
   const resetDemoProgress = useCallback(() => {
     const fresh = createDefaultState();
@@ -498,6 +677,10 @@ export function EdulingoProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<EdulingoContextValue>(
     () => ({
       hydrated,
+      isCloudConfigured: cloudConfigured,
+      authUserId,
+      authEmail,
+      syncStatus,
       profile: state.profile,
       studentLevel,
       practiceMode: state.practiceMode,
@@ -515,10 +698,15 @@ export function EdulingoProvider({ children }: { children: React.ReactNode }) {
       resolveMistakeAttempt,
       markLessonInProgress,
       completeLessonSession,
+      signOutUser,
       resetDemoProgress,
     }),
     [
       hydrated,
+      cloudConfigured,
+      authUserId,
+      authEmail,
+      syncStatus,
       state.profile,
       studentLevel,
       state.practiceMode,
@@ -536,6 +724,7 @@ export function EdulingoProvider({ children }: { children: React.ReactNode }) {
       resolveMistakeAttempt,
       markLessonInProgress,
       completeLessonSession,
+      signOutUser,
       resetDemoProgress,
     ]
   );
