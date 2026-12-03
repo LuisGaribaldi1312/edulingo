@@ -5,6 +5,12 @@ import type {
   Subject,
   Unit,
 } from "@/types/edulingo";
+import {
+  EXTRA_LESSONS,
+  EXTRA_QUESTIONS,
+  EXTRA_SUBJECTS,
+  EXTRA_UNITS,
+} from "./seed-expansion";
 
 export const SEED_LEVELS: AcademicLevel[] = [
   {
@@ -158,6 +164,7 @@ export const SEED_SUBJECTS: Subject[] = [
     orderIndex: 2,
     isPublished: true,
   },
+  ...EXTRA_SUBJECTS,
 ];
 
 export const SEED_UNITS: Unit[] = [
@@ -221,6 +228,7 @@ export const SEED_UNITS: Unit[] = [
     description: "Descuenta flujos futuros y aplica el criterio de decisión del VAN.",
     orderIndex: 1,
   },
+  ...EXTRA_UNITS,
 ];
 
 export const SEED_LESSONS: Lesson[] = [
@@ -363,6 +371,7 @@ export const SEED_LESSONS: Lesson[] = [
     orderIndex: 1,
     prerequisiteLessonId: null,
   },
+  ...EXTRA_LESSONS,
 ];
 
 export const SEED_QUESTIONS: Question[] = [
@@ -843,4 +852,5 @@ export const SEED_QUESTIONS: Question[] = [
     },
     answerKey: { isTrue: false },
   },
+  ...EXTRA_QUESTIONS,
 ];

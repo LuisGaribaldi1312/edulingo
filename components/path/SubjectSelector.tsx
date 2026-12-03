@@ -3,13 +3,21 @@
 import React from "react";
 import {
   Atom,
+  BarChart3,
   BookOpen,
+  BookText,
   Calculator,
   Code2,
+  Compass,
+  Database,
+  Dna,
+  FlaskConical,
   Globe,
+  Languages,
   Leaf,
   PenTool,
   PieChart,
+  Sigma,
   TrendingUp,
 } from "lucide-react";
 import {
@@ -53,6 +61,22 @@ function renderSubjectIcon(iconName: string) {
       return <Code2 className={cls} />;
     case "TrendingUp":
       return <TrendingUp className={cls} />;
+    case "BookText":
+      return <BookText className={cls} />;
+    case "Compass":
+      return <Compass className={cls} />;
+    case "Dna":
+      return <Dna className={cls} />;
+    case "Languages":
+      return <Languages className={cls} />;
+    case "FlaskConical":
+      return <FlaskConical className={cls} />;
+    case "Sigma":
+      return <Sigma className={cls} />;
+    case "Database":
+      return <Database className={cls} />;
+    case "BarChart3":
+      return <BarChart3 className={cls} />;
     default:
       return <BookOpen className={cls} />;
   }
