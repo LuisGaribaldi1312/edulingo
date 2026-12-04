@@ -11,6 +11,12 @@ import {
   Sparkles,
   Zap,
 } from "lucide-react";
+import {
+  AvatarCoachBanner,
+  EdulingoAvatar,
+  getAvatarForLevel,
+  usePreferredAvatar,
+} from "@/components/brand/EdulingoAvatar";
 import { LessonPathTree } from "@/components/path/LessonPathTree";
 import { LevelSelector } from "@/components/path/LevelSelector";
 import { SubjectSelector } from "@/components/path/SubjectSelector";
@@ -90,6 +96,12 @@ export default function HomePage() {
     [allSubjectResolvedLessons]
   );
 
+  const levelGuide = useMemo(
+    () => getAvatarForLevel(activeLevel.slug),
+    [activeLevel.slug]
+  );
+  const { avatarId: preferredAvatarId } = usePreferredAvatar();
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
       <GamificationHud />
@@ -129,6 +141,20 @@ export default function HomePage() {
 
         {/* Columna Central: Árbol interactivo de nodos estilo Duolingo */}
         <section className="lg:col-span-5 space-y-6">
+          <AvatarCoachBanner
+            avatarId={levelGuide.id}
+            title={
+              selectedSubject
+                ? `Tema activo: ${selectedSubject.name}`
+                : levelGuide.role
+            }
+            message={
+              nextRecommended
+                ? `Siguiente paso: "${nextRecommended.title}". ¡Vamos por las 3 estrellas!`
+                : levelGuide.motto
+            }
+            variant="bust"
+          />
           {subjectUnits.map((unit) => {
             const unitLessons = allSubjectResolvedLessons.filter(
               (l) => l.unitId === unit.id
@@ -152,11 +178,22 @@ export default function HomePage() {
           {/* Tarjeta de Nivel y XP */}
           <div className="rounded-3xl border-2 border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Award className="h-5 w-5 text-amber-500" />
-                <h2 className="text-sm font-black text-slate-900">
-                  Nivel {studentLevel.level}
-                </h2>
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 border-emerald-200 bg-emerald-50">
+                  <EdulingoAvatar
+                    avatarId={preferredAvatarId}
+                    variant="portrait"
+                    className="h-9 w-9"
+                  />
+                </div>
+                <div>
+                  <h2 className="text-sm font-black text-slate-900">
+                    Nivel {studentLevel.level}
+                  </h2>
+                  <p className="text-[11px] font-bold text-slate-500">
+                    {profile.displayName}
+                  </p>
+                </div>
               </div>
               <span className="text-xs font-extrabold text-amber-700">
                 {studentLevel.currentLevelXp} / {studentLevel.nextLevelXp} XP

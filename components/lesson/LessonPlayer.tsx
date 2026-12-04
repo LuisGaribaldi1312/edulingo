@@ -16,6 +16,10 @@ import {
   XCircle,
   Zap,
 } from "lucide-react";
+import {
+  EdulingoAvatar,
+  getAvatarForLevel,
+} from "@/components/brand/EdulingoAvatar";
 import { FillBlankCard } from "@/components/lesson/FillBlankCard";
 import { MultipleChoiceCard } from "@/components/lesson/MultipleChoiceCard";
 import { OrderingCard } from "@/components/lesson/OrderingCard";
@@ -161,6 +165,11 @@ export function LessonPlayer({
     playLessonCompleteAudio(outcome.crownsEarned, lesson.title);
   };
 
+  const levelGuide = useMemo(
+    () => getAvatarForLevel(subject?.levelSlug ?? "primaria"),
+    [subject?.levelSlug]
+  );
+
   // ================= PANTALLA FINAL DE VICTORIA =================
   if (completionOutcome) {
     const accuracy =
@@ -171,11 +180,16 @@ export function LessonPlayer({
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 px-4 py-10">
         <div className="w-full max-w-lg rounded-3xl border-2 border-slate-200 bg-white p-6 sm:p-8 text-center shadow-sm">
-          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-amber-100 text-amber-500 border-b-4 border-amber-300">
-            <Trophy className="h-10 w-10" />
+          <div className="relative mx-auto flex flex-col items-center justify-center">
+            <div className="absolute -inset-2 mx-auto h-36 w-36 sm:h-44 sm:w-44 rounded-full bg-gradient-to-b from-amber-100 via-emerald-50 to-transparent blur-md" />
+            <EdulingoAvatar
+              avatarId={levelGuide.id}
+              variant="full"
+              className="relative h-36 sm:h-44 w-auto"
+            />
           </div>
 
-          <h1 className="mt-5 text-2xl sm:text-3xl font-black text-slate-900">
+          <h1 className="mt-3 text-2xl sm:text-3xl font-black text-slate-900">
             ¡Lección Completada!
           </h1>
           <p className="mt-1.5 text-sm font-semibold text-slate-500">
@@ -362,6 +376,39 @@ export function LessonPlayer({
 
       {/* ================= ÁREA CENTRAL DEL EJERCICIO ================= */}
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-4 py-6 sm:px-6">
+        <div
+          className={`mb-4 flex items-center gap-3 rounded-2xl border-2 px-3.5 py-2.5 transition-colors ${
+            gradeResult?.isCorrect
+              ? "border-emerald-200 bg-emerald-50/70"
+              : gradeResult && !gradeResult.isCorrect
+              ? "border-rose-200 bg-rose-50/70"
+              : `${levelGuide.badgeBorder} ${levelGuide.badgeBg}`
+          }`}
+        >
+          <div className="h-11 w-11 sm:h-12 sm:w-12 shrink-0 overflow-hidden rounded-full border-2 border-white bg-white shadow-sm">
+            <EdulingoAvatar
+              avatarId={levelGuide.id}
+              variant="portrait"
+              className="h-full w-full"
+            />
+          </div>
+          <div className="min-w-0 flex-1 text-xs">
+            <div className="font-black text-slate-900">
+              {levelGuide.name} ·{" "}
+              <span className="font-bold text-slate-600">
+                {subject?.name ?? lesson.title}
+              </span>
+            </div>
+            <p className="mt-0.5 font-semibold text-slate-600 truncate">
+              {gradeResult?.isCorrect
+                ? "¡Excelente respuesta! Sigue con esa racha."
+                : gradeResult && !gradeResult.isCorrect
+                ? "Buen intento: revisa la explicación para dominarlo."
+                : `${lesson.title} · Responde con calma y precisión`}
+            </p>
+          </div>
+        </div>
+
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-extrabold text-emerald-700">
             <Sparkles className="h-3.5 w-3.5" />

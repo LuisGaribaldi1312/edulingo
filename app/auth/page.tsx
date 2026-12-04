@@ -14,6 +14,10 @@ import {
 } from "lucide-react";
 import { z } from "zod";
 import {
+  AVATAR_LIST,
+  EdulingoAvatar,
+} from "@/components/brand/EdulingoAvatar";
+import {
   EdulingoLogoMark,
   EdulingoWordmark,
 } from "@/components/brand/EdulingoBrand";
@@ -140,6 +144,22 @@ export default function AuthPage() {
                 Sincroniza tu XP, racha y avance en cualquier dispositivo
               </p>
             </div>
+          </div>
+
+          <div className="mt-4 flex items-center justify-center gap-2 rounded-2xl border border-slate-100 bg-slate-50/80 py-2.5 px-3">
+            {AVATAR_LIST.map((av) => (
+              <div
+                key={av.id}
+                title={`${av.name} · ${av.role}`}
+                className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-emerald-50 shadow-sm"
+              >
+                <EdulingoAvatar
+                  avatarId={av.id}
+                  variant="portrait"
+                  className="h-10 w-10"
+                />
+              </div>
+            ))}
           </div>
 
           {authUserId ? (

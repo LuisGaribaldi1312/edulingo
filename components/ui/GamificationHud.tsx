@@ -17,6 +17,10 @@ import {
   Zap,
 } from "lucide-react";
 import {
+  EdulingoAvatar,
+  usePreferredAvatar,
+} from "@/components/brand/EdulingoAvatar";
+import {
   EdulingoLogoMark,
   EdulingoWordmark,
 } from "@/components/brand/EdulingoBrand";
@@ -39,6 +43,7 @@ export function GamificationHud() {
   } = useEdulingo();
 
   const [soundOn, setSoundOn] = useState<boolean>(true);
+  const { avatarId: preferredAvatarId } = usePreferredAvatar();
 
   useEffect(() => {
     setSoundOn(isSoundEnabled());
@@ -105,7 +110,17 @@ export function GamificationHud() {
                       : "text-slate-600 hover:bg-slate-100 border-2 border-transparent"
                   }`}
                 >
-                  <Icon className="h-4 w-4" />
+                  {item.href === "/profile" ? (
+                    <span className="inline-flex h-5 w-5 items-center justify-center overflow-hidden rounded-full border border-emerald-200 bg-emerald-50">
+                      <EdulingoAvatar
+                        avatarId={preferredAvatarId}
+                        variant="portrait"
+                        className="h-5 w-5"
+                      />
+                    </span>
+                  ) : (
+                    <Icon className="h-4 w-4" />
+                  )}
                   <span>{item.label}</span>
                   {item.badge !== null && (
                     <span className="ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-black text-white">

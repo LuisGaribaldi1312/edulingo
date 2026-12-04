@@ -9,6 +9,10 @@ import {
   Sparkles,
   XCircle,
 } from "lucide-react";
+import {
+  AvatarCoachBanner,
+  EdulingoAvatar,
+} from "@/components/brand/EdulingoAvatar";
 import { FillBlankCard } from "@/components/lesson/FillBlankCard";
 import { MultipleChoiceCard } from "@/components/lesson/MultipleChoiceCard";
 import { OrderingCard } from "@/components/lesson/OrderingCard";
@@ -101,11 +105,15 @@ export default function ReviewPage() {
         </div>
 
         {pendingMistakes.length === 0 ? (
-          <div className="mt-8 rounded-3xl border-2 border-slate-200 bg-white p-10 text-center shadow-sm">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600">
-              <Sparkles className="h-8 w-8" />
+          <div className="mt-8 rounded-3xl border-2 border-slate-200 bg-white p-8 sm:p-10 text-center shadow-sm">
+            <div className="mx-auto flex justify-center">
+              <EdulingoAvatar
+                avatarId="mia"
+                variant="full"
+                className="h-36 sm:h-44 w-auto"
+              />
             </div>
-            <h2 className="mt-4 text-xl font-black text-slate-900">
+            <h2 className="mt-3 text-xl font-black text-slate-900">
               ¡Bandeja de errores limpia!
             </h2>
             <p className="mt-2 max-w-md mx-auto text-sm text-slate-600">
@@ -117,7 +125,15 @@ export default function ReviewPage() {
             </Link>
           </div>
         ) : (
-          <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="mt-6 space-y-5">
+            <AvatarCoachBanner
+              avatarId="mia"
+              badge="Entrenamiento Leitner"
+              title={`¡Vamos a consolidar ${pendingMistakes.length} reactivo${pendingMistakes.length === 1 ? "" : "s"}!`}
+              message="Cada acierto en tu repaso espaciado suma +5 XP y recupera +1 corazón."
+              variant="bust"
+            />
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Lista lateral de errores */}
             <aside className="lg:col-span-4 space-y-2.5">
               {pendingMistakes.map((mistake) => {
@@ -256,6 +272,7 @@ export default function ReviewPage() {
                 </>
               )}
             </section>
+          </div>
           </div>
         )}
       </main>

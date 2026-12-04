@@ -11,6 +11,11 @@ import {
   Trash2,
   Zap,
 } from "lucide-react";
+import {
+  AVATAR_LIST,
+  EdulingoAvatar,
+  usePreferredAvatar,
+} from "@/components/brand/EdulingoAvatar";
 import { GamificationHud } from "@/components/ui/GamificationHud";
 import {
   SEED_LESSONS,
@@ -33,6 +38,7 @@ export default function ProfilePage() {
     refillAllHearts,
     resetDemoProgress,
   } = useEdulingo();
+  const { avatarId, setAvatarId } = usePreferredAvatar();
 
   const totalCrowns = useMemo(
     () => progressList.reduce((acc, p) => acc + p.crowns, 0),
@@ -77,8 +83,12 @@ export default function ProfilePage() {
         <section className="rounded-3xl border-2 border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-4">
-              <div className="flex h-16 w-16 items-center justify-center rounded-3xl bg-emerald-500 text-white border-b-4 border-emerald-700">
-                <GraduationCap className="h-9 w-9" />
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-50 to-teal-100 border-2 border-emerald-200 border-b-4 border-b-emerald-400">
+                <EdulingoAvatar
+                  avatarId={avatarId}
+                  variant="bust"
+                  className="h-20 w-20"
+                />
               </div>
               <div>
                 <h1 className="text-2xl font-black text-slate-900">
@@ -165,6 +175,47 @@ export default function ProfilePage() {
                 Errores dominados
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* Selector de Avatar de Estudio */}
+        <section className="rounded-3xl border-2 border-slate-200 bg-white p-6 shadow-sm">
+          <div>
+            <h2 className="text-lg font-black text-slate-900">
+              Tu Avatar de Estudio
+            </h2>
+            <p className="text-xs font-semibold text-slate-500">
+              Elige el personaje que te representa en tu perfil y barra de navegación
+            </p>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {AVATAR_LIST.map((item) => {
+              const selected = item.id === avatarId;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setAvatarId(item.id)}
+                  className={`flex flex-col items-center rounded-2xl border-2 p-3 text-center transition-all ${
+                    selected
+                      ? "border-emerald-500 bg-emerald-50/70 ring-2 ring-emerald-200"
+                      : "border-slate-200 bg-slate-50/60 hover:border-slate-300 hover:bg-white"
+                  }`}
+                >
+                  <EdulingoAvatar
+                    avatarId={item.id}
+                    variant="bust"
+                    className="h-20 w-20 sm:h-24 sm:w-24"
+                  />
+                  <span className="mt-1.5 text-sm font-black text-slate-900">
+                    {item.name}
+                  </span>
+                  <span className="text-[11px] font-bold text-slate-500">
+                    {item.role}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </section>
 
