@@ -16,6 +16,12 @@ type SectionedTheme =
   // Primaria (6-12 años)
   | "pri_fractions"
   | "pri_math"
+  | "pri_shapes"
+  | "pri_clock"
+  | "pri_charts"
+  | "pri_space"
+  | "pri_arts"
+  | "pri_robot"
   | "pri_nature"
   | "pri_language"
   | "pri_geo"
@@ -61,19 +67,37 @@ function resolveSectionedTheme(
     if (/fracci|numerador|denominador|rebanada|mitad|medio|cuarto|tercio|1\/2|1\/4|3\/5|entero/.test(text)) {
       return { theme: "pri_fractions", label: "Pizza y barra de fracciones para contar partes", levelBadge };
     }
-    if (/suma|resta|multiplic|divisi|número|decena|centena|calcul|matemát|tabla|reloj|moneda/.test(text) || subject?.iconName === "Calculator" || subject?.iconName === "PieChart") {
-      return { theme: "pri_math", label: "Recta numérica y bloques para contar", levelBadge };
+    if (/reloj|manecilla|minuto|calendario|bisiesto|semana|década|siglo|horario|tiempo|peso|litro|kilogramo|metro/.test(text)) {
+      return { theme: "pri_clock", label: "Reloj, horas y medidas cotidianas", levelBadge };
     }
-    if (/agua|lluvia|planta|animal|naturaleza|ecosistema|sol|cuerpo|salud|ciencia|fotosíntesis/.test(text) || subject?.iconName === "Leaf") {
-      return { theme: "pri_nature", label: "Ciclo natural ilustrado paso a paso", levelBadge };
+    if (/geometr|figura|polígono|cuerpo|cubo|esfera|cilindro|cono|prisma|triángulo|cuadrado|círculo|arista|perímetro|simetría/.test(text)) {
+      return { theme: "pri_shapes", label: "Figuras y cuerpos geométricos coloridos", levelBadge };
     }
-    if (/letra|sílaba|cuento|lectura|ortografía|verbo|sustantivo|oración|palabra|español|inglés/.test(text) || subject?.iconName === "BookText" || subject?.iconName === "PenTool") {
-      return { theme: "pri_language", label: "Cuaderno de lectura y palabras clave", levelBadge };
+    if (/probabilidad|dado|moneda|suerte|azar|gráfica de barras|encuesta|moda|frecuencia/.test(text)) {
+      return { theme: "pri_charts", label: "Dado de juego y gráfica de barras simple", levelBadge };
     }
-    if (/planeta|tierra|mapa|continente|país|historia|comunidad|cívica|geograf/.test(text) || subject?.iconName === "Globe" || subject?.iconName === "Compass") {
-      return { theme: "pri_geo", label: "Nuestro planeta y puntos cardinales", levelBadge };
+    if (/astronom|planeta|sistema solar|luna|estrella|eclipse|sol/.test(text)) {
+      return { theme: "pri_space", label: "Nuestro Sistema Solar: Sol, Tierra y Luna", levelBadge };
     }
-    return { theme: "pri_default", label: "Pizarrón visual de aprendizaje", levelBadge };
+    if (/arte|color|pintura|textura|dibujo|música|ritmo|melodía|nota|instrumento/.test(text)) {
+      return { theme: "pri_arts", label: "Colores, dibujo y ritmo musical", levelBadge };
+    }
+    if (/robótica|robot|bucle|sensor|seguridad digital|contraseña|internet|comput/.test(text)) {
+      return { theme: "pri_robot", label: "Pasos sencillos de tecnología y robótica", levelBadge };
+    }
+    if (/suma|resta|multiplic|divisi|reparto|número|decimal|dinero|moneda|ahorro|finanzas|patr|secuencia|decena|centena|calcul/.test(text)) {
+      return { theme: "pri_math", label: "Recta numérica y saltos para contar fácil", levelBadge };
+    }
+    if (/agua|lluvia|planta|animal|naturaleza|ecosistema|cuerpo|salud|nutrición|ecología|recicl|energía|experimento|flora|fauna|fotosíntesis/.test(text)) {
+      return { theme: "pri_nature", label: "Naturaleza, ciencia y cuidado del planeta", levelBadge };
+    }
+    if (/letra|sílaba|cuento|lectura|ortografía|verbo|sustantivo|oración|palabra|español|inglés|mitología|leyenda|rima|redacción|gramática/.test(text)) {
+      return { theme: "pri_language", label: "Cuaderno de lectura, palabras y cuentos", levelBadge };
+    }
+    if (/tierra|mapa|continente|país|historia|civiliz|invento|vial|semáforo|brújula|coordenada|geograf/.test(text)) {
+      return { theme: "pri_geo", label: "Planeta Tierra, mapas y brújula", levelBadge };
+    }
+    return { theme: "pri_default", label: "Pizarrón escolar paso a paso", levelBadge };
   }
 
   if (level === "secundaria") {
@@ -265,6 +289,87 @@ export function ExerciseIllustration({
               <rect x="46" y="20" width="268" height="80" rx="16" fill="#065F46" stroke="#D97706" strokeWidth="4" />
               <text x="180" y="54" textAnchor="middle" fill="#FFFFFF" fontSize="15" fontWeight="800">1. Lee  →  2. Piensa  →  3. Elige</text>
               <text x="180" y="76" textAnchor="middle" fill="#A7F3D0" fontSize="11" fontWeight="700">¡Paso a paso lo vas a lograr!</text>
+            </g>
+          )}
+
+          {theme === "pri_shapes" && (
+            <g>
+              <rect x="44" y="34" width="52" height="52" rx="8" fill="#34D399" stroke="#059669" strokeWidth="3" />
+              <polygon points="154,32 122,86 186,86" fill="#FDE047" stroke="#D97706" strokeWidth="3" strokeLinejoin="round" />
+              <circle cx="234" cy="60" r="26" fill="#7DD3FC" stroke="#0284C7" strokeWidth="3" />
+              <polygon points="296,34 324,46 324,78 296,90 272,78 272,46" fill="#FDBA74" stroke="#EA580C" strokeWidth="2.5" />
+              <line x1="296" y1="58" x2="296" y2="90" stroke="#EA580C" strokeWidth="2" />
+              <line x1="296" y1="58" x2="324" y2="46" stroke="#EA580C" strokeWidth="2" />
+              <line x1="296" y1="58" x2="272" y2="46" stroke="#EA580C" strokeWidth="2" />
+            </g>
+          )}
+
+          {theme === "pri_clock" && (
+            <g>
+              <circle cx="106" cy="60" r="40" fill="#FFFFFF" stroke="#059669" strokeWidth="4" />
+              <circle cx="106" cy="60" r="4" fill="#0F172A" />
+              <line x1="106" y1="60" x2="106" y2="34" stroke="#0F172A" strokeWidth="3" strokeLinecap="round" />
+              <line x1="106" y1="60" x2="132" y2="60" stroke="#F59E0B" strokeWidth="3.5" strokeLinecap="round" />
+              <text x="106" y="29" textAnchor="middle" fill="#64748B" fontSize="9" fontWeight="800">12</text>
+              <text x="138" y="63" textAnchor="middle" fill="#64748B" fontSize="9" fontWeight="800">3</text>
+              <rect x="184" y="28" width="134" height="64" rx="14" fill="#FEF3C7" stroke="#F59E0B" strokeWidth="2.5" />
+              <text x="251" y="56" textAnchor="middle" fill="#92400E" fontSize="14" fontWeight="800">Horas y Medidas</text>
+              <text x="251" y="75" textAnchor="middle" fill="#B45309" fontSize="10" fontWeight="700">Reloj · Calendario · Peso</text>
+            </g>
+          )}
+
+          {theme === "pri_charts" && (
+            <g>
+              <rect x="52" y="34" width="52" height="52" rx="12" fill="#FFFFFF" stroke="#0F172A" strokeWidth="3" />
+              <circle cx="66" cy="48" r="4" fill="#0F172A" />
+              <circle cx="90" cy="48" r="4" fill="#0F172A" />
+              <circle cx="78" cy="60" r="4" fill="#0F172A" />
+              <circle cx="66" cy="72" r="4" fill="#0F172A" />
+              <circle cx="90" cy="72" r="4" fill="#0F172A" />
+              <rect x="148" y="66" width="28" height="30" rx="6" fill="#FDBA74" />
+              <rect x="188" y="42" width="28" height="54" rx="6" fill="#34D399" />
+              <rect x="228" y="54" width="28" height="42" rx="6" fill="#60A5FA" />
+              <rect x="268" y="26" width="28" height="70" rx="6" fill="#FBBF24" />
+            </g>
+          )}
+
+          {theme === "pri_space" && (
+            <g>
+              <rect x="26" y="14" width="308" height="92" rx="16" fill="#0F172A" />
+              <circle cx="76" cy="60" r="24" fill="#FACC15" />
+              <ellipse cx="184" cy="60" rx="76" ry="26" fill="none" stroke="#38BDF8" strokeWidth="2" strokeDasharray="4 3" />
+              <circle cx="176" cy="60" r="14" fill="#38BDF8" />
+              <path d="M170 52 Q180 56 176 66 Q168 68 166 58 Z" fill="#34D399" />
+              <circle cx="242" cy="46" r="8" fill="#E2E8F0" />
+              <circle cx="294" cy="34" r="2.5" fill="#FDE047" />
+              <circle cx="312" cy="76" r="2" fill="#FFFFFF" />
+            </g>
+          )}
+
+          {theme === "pri_arts" && (
+            <g>
+              <circle cx="88" cy="60" r="38" fill="#FEF3C7" stroke="#F59E0B" strokeWidth="3" />
+              <circle cx="74" cy="44" r="9" fill="#EF4444" />
+              <circle cx="104" cy="44" r="9" fill="#3B82F6" />
+              <circle cx="74" cy="74" r="9" fill="#FACC15" />
+              <circle cx="104" cy="74" r="9" fill="#10B981" />
+              <rect x="168" y="30" width="148" height="60" rx="14" fill="#FCE7F3" stroke="#EC4899" strokeWidth="2.5" />
+              <text x="242" y="58" textAnchor="middle" fill="#9D174D" fontSize="14" fontWeight="800">♪ Arte y Música ♫</text>
+              <text x="242" y="76" textAnchor="middle" fill="#BE185D" fontSize="10" fontWeight="700">Colores, ritmo y creatividad</text>
+            </g>
+          )}
+
+          {theme === "pri_robot" && (
+            <g>
+              <rect x="74" y="32" width="64" height="54" rx="14" fill="#E0F2FE" stroke="#0284C7" strokeWidth="3" />
+              <line x1="106" y1="18" x2="106" y2="32" stroke="#0284C7" strokeWidth="3" />
+              <circle cx="106" cy="16" r="5" fill="#FACC15" />
+              <circle cx="94" cy="54" r="6" fill="#0284C7" />
+              <circle cx="118" cy="54" r="6" fill="#0284C7" />
+              <rect x="92" y="68" width="28" height="6" rx="3" fill="#10B981" />
+              <rect x="168" y="32" width="150" height="56" rx="14" fill="#ECFDF5" stroke="#10B981" strokeWidth="2.5" />
+              <text x="243" y="56" textAnchor="middle" fill="#065F46" fontSize="12.5" fontWeight="800">Paso 1 → Paso 2</text>
+              <text x="243" y="74" textAnchor="middle" fill="#047857" fontSize="10" fontWeight="700">Robótica y cuidado digital</text>
             </g>
           )}
 
