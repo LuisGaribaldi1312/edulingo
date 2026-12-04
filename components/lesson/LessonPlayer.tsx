@@ -7,6 +7,8 @@ import {
   Flame,
   Heart,
   Lightbulb,
+  Lock,
+  RotateCcw,
   ShieldCheck,
   Sparkles,
   Star,
@@ -36,6 +38,11 @@ import {
   gradeQuestion,
   type UserAnswer,
 } from "@/lib/grading";
+import { SEED_LESSONS, SEED_UNITS } from "@/data/seed";
+import {
+  MIN_PASSING_SCORE_PERCENT,
+  resolveLessonsWithStatus,
+} from "@/lib/progression";
 import {
   type CompleteLessonOutcome,
   useEdulingo,
@@ -54,8 +61,10 @@ export function LessonPlayer({
   questions,
 }: LessonPlayerProps) {
   const {
+    hydrated,
     profile,
     practiceMode,
+    progressList,
     togglePracticeMode,
     loseHeart,
     refillAllHearts,
@@ -63,6 +72,16 @@ export function LessonPlayer({
     markLessonInProgress,
     completeLessonSession,
   } = useEdulingo();
+
+  const isLessonLocked = useMemo(() => {
+    if (!hydrated || !subject) return false;
+    const unitIds = new Set(
+      SEED_UNITS.filter((u) => u.subjectId === subject.id).map((u) => u.id)
+    );
+    const subjectLessons = SEED_LESSONS.filter((l) => unitIds.has(l.unitId));
+    const resolved = resolveLessonsWithStatus(subjectLessons, progressList);
+    return resolved.find((l) => l.id === lesson.id)?.status === "locked";
+  }, [hydrated, subject, progressList, lesson.id]);
 
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [correctCount, setCorrectCount] = useState<number>(0);
@@ -79,8 +98,22 @@ export function LessonPlayer({
     useState<CompleteLessonOutcome | null>(null);
 
   useEffect(() => {
-    markLessonInProgress(lesson.id);
-  }, [lesson.id, markLessonInProgress]);
+    if (hydrated && !isLessonLocked) {
+      markLessonInProgress(lesson.id);
+    }
+  }, [hydrated, isLessonLocked, lesson.id, markLessonInProgress]);
+
+  const handleRetryLesson = () => {
+    setCurrentIndex(0);
+    setCorrectCount(0);
+    setShowHint(false);
+    setMcOptionId("");
+    setFillValue("");
+    setTfValue(null);
+    setOrderedIds([]);
+    setGradeResult(null);
+    setCompletionOutcome(null);
+  };
 
   const currentQuestion = questions[currentIndex];
   const outOfHearts = !practiceMode && profile.hearts <= 0;
@@ -170,6 +203,33 @@ export function LessonPlayer({
     [subject?.levelSlug]
   );
 
+  // ================= GUARDIA DE LECCIÓN BLOQUEADA =================
+  if (isLessonLocked && !completionOutcome) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 px-4 py-10">
+        <div className="w-full max-w-md rounded-3xl border-2 border-slate-200 bg-white p-6 sm:p-8 text-center shadow-sm">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+            <Lock className="h-8 w-8" />
+          </div>
+          <h1 className="mt-4 text-xl sm:text-2xl font-black text-slate-900">
+            Lección bloqueada
+          </h1>
+          <p className="mt-2 text-sm font-semibold text-slate-600">
+            Debes completar y aprobar la lección anterior de{" "}
+            <span className="font-extrabold text-slate-900">
+              {subject?.name ?? "esta materia"}
+            </span>{" "}
+            con al menos <strong>{MIN_PASSING_SCORE_PERCENT}%</strong> de
+            aciertos para desbloquear estos ejercicios.
+          </p>
+          <Link href="/" className="btn-duo-primary mt-6 w-full">
+            Volver a la Ruta de Aprendizaje
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   // ================= PANTALLA FINAL DE VICTORIA =================
   if (completionOutcome) {
     const accuracy =
@@ -190,11 +250,24 @@ export function LessonPlayer({
           </div>
 
           <h1 className="mt-3 text-2xl sm:text-3xl font-black text-slate-900">
-            ¡Lección Completada!
+            {completionOutcome.passed
+              ? "¡Lección Aprobada!"
+              : `Necesitas ≥${completionOutcome.requiredScorePercent}% para avanzar`}
           </h1>
           <p className="mt-1.5 text-sm font-semibold text-slate-500">
             {lesson.title} · {subject?.name ?? "EDULINGO"}
           </p>
+          <div
+            className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-extrabold ${
+              completionOutcome.passed
+                ? "bg-emerald-100 text-emerald-800"
+                : "bg-rose-100 text-rose-700"
+            }`}
+          >
+            {completionOutcome.passed
+              ? `Lograste ${accuracy}% — ¡Siguiente lección desbloqueada!`
+              : `Obtuviste ${accuracy}%. Alcanza ${completionOutcome.requiredScorePercent}% o más para desbloquear la siguiente lección.`}
+          </div>
 
           {/* Ranking de 3 Estrellas con efecto de iluminación */}
           <div className="mt-5 flex flex-col items-center">
@@ -273,8 +346,23 @@ export function LessonPlayer({
           </div>
 
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <Link href="/" className="btn-duo-primary w-full">
-              Continuar en la Ruta
+            {!completionOutcome.passed && (
+              <button
+                type="button"
+                onClick={handleRetryLesson}
+                className="btn-duo-primary w-full"
+              >
+                <RotateCcw className="mr-1.5 h-4 w-4" />
+                <span>Reintentar lección</span>
+              </button>
+            )}
+            <Link
+              href="/"
+              className={`${
+                completionOutcome.passed ? "btn-duo-primary" : "btn-duo-secondary"
+              } w-full`}
+            >
+              {completionOutcome.passed ? "Continuar en la Ruta" : "Volver al mapa"}
             </Link>
             <Link href="/review" className="btn-duo-secondary w-full">
               Ir a Repaso

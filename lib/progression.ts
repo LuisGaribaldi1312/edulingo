@@ -4,11 +4,23 @@ import type {
   UserLessonProgress,
 } from "@/types/edulingo";
 
+export const MIN_PASSING_SCORE_PERCENT = 70;
+
 export interface ResolvedLesson extends Lesson {
   status: LessonStatus;
   bestScorePercent: number;
   attempts: number;
   crowns: number;
+}
+
+export function hasPassedLesson(
+  progress?: Pick<UserLessonProgress, "status" | "bestScorePercent"> | null
+): boolean {
+  if (!progress) return false;
+  return (
+    progress.status === "completed" &&
+    clampScorePercent(progress.bestScorePercent) >= MIN_PASSING_SCORE_PERCENT
+  );
 }
 
 function clampScorePercent(score: number): number {
@@ -68,20 +80,24 @@ export function resolveLessonsWithStatus(
         : isPreviousCompleted;
 
     let resolvedStatus: LessonStatus;
+    const explicitPassed = hasPassedLesson(explicitProgress);
 
     if (index === 0) {
-      if (
-        explicitProgress &&
-        explicitProgress.status !== "locked"
-      ) {
-        resolvedStatus = explicitProgress.status;
+      if (explicitPassed) {
+        resolvedStatus = "completed";
+      } else if (explicitProgress && explicitProgress.status !== "locked") {
+        resolvedStatus = "in_progress";
       } else {
         resolvedStatus = "available";
       }
-    } else if (explicitProgress && explicitProgress.status !== "locked") {
-      resolvedStatus = explicitProgress.status;
     } else if (isPreviousCompleted && hasSatisfiedPrerequisite) {
-      resolvedStatus = "available";
+      if (explicitPassed) {
+        resolvedStatus = "completed";
+      } else if (explicitProgress && explicitProgress.status !== "locked") {
+        resolvedStatus = "in_progress";
+      } else {
+        resolvedStatus = "available";
+      }
     } else {
       resolvedStatus = "locked";
     }

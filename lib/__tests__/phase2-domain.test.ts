@@ -225,4 +225,39 @@ describe("Fase 2 - Progresión de Ruta (lib/progression.ts)", () => {
     expect(getNextRecommendedLesson(updated)?.id).toBe(primariaLessons[1]?.id);
     expect(calculateSubjectCompletionPercent(updated)).toBe(50);
   });
+
+  it("exige al menos 70% de aprobación en una lección para desbloquear la siguiente", () => {
+    const failedAttempt: UserLessonProgress[] = [
+      {
+        id: "prog-fail",
+        userId: "u-1",
+        lessonId: primariaLessons[0]!.id,
+        status: "completed",
+        crowns: 1,
+        bestScorePercent: 60,
+        attemptsCount: 1,
+        completedAt: null,
+        updatedAt: "2026-12-03T10:00:00Z",
+      },
+    ];
+
+    const stillLocked = resolveLessonsWithStatus(
+      primariaLessons,
+      failedAttempt
+    );
+    expect(stillLocked[0]?.status).toBe("in_progress");
+    expect(stillLocked[1]?.status).toBe("locked");
+
+    const passedAttempt: UserLessonProgress[] = [
+      {
+        ...failedAttempt[0]!,
+        bestScorePercent: 70,
+        crowns: 2,
+      },
+    ];
+
+    const unlocked = resolveLessonsWithStatus(primariaLessons, passedAttempt);
+    expect(unlocked[0]?.status).toBe("completed");
+    expect(unlocked[1]?.status).toBe("available");
+  });
 });

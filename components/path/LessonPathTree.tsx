@@ -210,7 +210,7 @@ export function LessonPathTree({
                   {isLocked ? (
                     <div
                       aria-disabled="true"
-                      title="Completa el subtema anterior para desbloquear este nodo"
+                      title="Aprueba el subtema anterior con al menos 70% para desbloquear este nodo"
                       className={`relative flex h-20 w-20 items-center justify-center rounded-full border-b-[6px] ${nodeVisual}`}
                     >
                       <Lock className="h-7 w-7" />
@@ -284,13 +284,24 @@ export function LessonPathTree({
                         • {lesson.estimatedMinutes} min
                       </span>
                       {lesson.bestScorePercent > 0 && (
-                        <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-emerald-800">
-                          {lesson.bestScorePercent}%
+                        <span
+                          className={`rounded-md px-2 py-0.5 ${
+                            isCompleted
+                              ? "bg-emerald-100 text-emerald-800"
+                              : "bg-rose-100 text-rose-700"
+                          }`}
+                        >
+                          {lesson.bestScorePercent}%{!isCompleted ? " (meta ≥70%)" : ""}
                         </span>
                       )}
                     </div>
 
-                    {!isLocked && (
+                    {isLocked ? (
+                      <span className="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-500">
+                        <Lock className="h-3 w-3" />
+                        <span>Requiere ≥70% anterior</span>
+                      </span>
+                    ) : (
                       <Link
                         href={`/lesson/${lesson.id}`}
                         className={`inline-flex items-center justify-center rounded-xl px-3 py-1.5 text-xs font-extrabold transition-colors ${

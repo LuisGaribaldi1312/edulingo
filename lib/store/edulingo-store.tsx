@@ -25,6 +25,7 @@ import {
   type StudentLevelInfo,
   updateStreak,
 } from "@/lib/gamification";
+import { MIN_PASSING_SCORE_PERCENT } from "@/lib/progression";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import {
@@ -64,6 +65,8 @@ export interface CompleteLessonOutcome {
   crownsEarned: number;
   streakIncremented: boolean;
   newStreak: number;
+  passed: boolean;
+  requiredScorePercent: number;
 }
 
 interface EdulingoContextValue {
@@ -690,29 +693,34 @@ export function EdulingoProvider({ children }: { children: React.ReactNode }) {
 
       const crownsEarned = computeCrownsFromAccuracy(accuracyPercent);
       const nowIso = new Date().toISOString();
+      const bestScorePercent = Math.max(
+        existingProgress?.bestScorePercent ?? 0,
+        accuracyPercent
+      );
+      const passed = bestScorePercent >= MIN_PASSING_SCORE_PERCENT;
+      const nextStatus = passed ? "completed" : "in_progress";
 
       const nextRecord: UserLessonProgress = existingProgress
         ? {
             ...existingProgress,
-            status: "completed",
+            status: nextStatus,
             crowns: Math.max(existingProgress.crowns, crownsEarned),
-            bestScorePercent: Math.max(
-              existingProgress.bestScorePercent,
-              accuracyPercent
-            ),
+            bestScorePercent,
             attemptsCount: existingProgress.attemptsCount + 1,
-            completedAt: existingProgress.completedAt ?? nowIso,
+            completedAt: passed
+              ? existingProgress.completedAt ?? nowIso
+              : null,
             updatedAt: nowIso,
           }
         : {
             id: `prog-${params.lessonId}`,
             userId: authUserId ?? currentSnap.profile.id,
             lessonId: params.lessonId,
-            status: "completed",
+            status: nextStatus,
             crowns: crownsEarned,
-            bestScorePercent: accuracyPercent,
+            bestScorePercent,
             attemptsCount: 1,
-            completedAt: nowIso,
+            completedAt: passed ? nowIso : null,
             updatedAt: nowIso,
           };
 
@@ -734,11 +742,13 @@ export function EdulingoProvider({ children }: { children: React.ReactNode }) {
         ],
       }));
 
-      setJustCompletedLessonId(params.lessonId);
-      try {
-        window.sessionStorage.setItem(JUST_COMPLETED_KEY, params.lessonId);
-      } catch {
-        // Ignorar
+      if (passed) {
+        setJustCompletedLessonId(params.lessonId);
+        try {
+          window.sessionStorage.setItem(JUST_COMPLETED_KEY, params.lessonId);
+        } catch {
+          // Ignorar
+        }
       }
 
       if (authUserId) {
@@ -760,6 +770,8 @@ export function EdulingoProvider({ children }: { children: React.ReactNode }) {
         crownsEarned,
         streakIncremented: streakResult.wasIncremented,
         newStreak: streakResult.currentStreak,
+        passed,
+        requiredScorePercent: MIN_PASSING_SCORE_PERCENT,
       };
     },
     [authUserId]
