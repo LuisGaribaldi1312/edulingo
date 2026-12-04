@@ -7,7 +7,6 @@ import {
   BookOpen,
   Cloud,
   Flame,
-  GraduationCap,
   Heart,
   LogIn,
   RotateCcw,
@@ -17,6 +16,10 @@ import {
   VolumeX,
   Zap,
 } from "lucide-react";
+import {
+  EdulingoLogoMark,
+  EdulingoWordmark,
+} from "@/components/brand/EdulingoBrand";
 import {
   isSoundEnabled,
   setSoundEnabled,
@@ -77,13 +80,9 @@ export function GamificationHud() {
         {/* Marca EDULINGO + Navegación Principal */}
         <div className="flex items-center gap-4 sm:gap-6">
           <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-500 text-white border-b-4 border-emerald-700 transition-transform group-hover:scale-105">
-              <GraduationCap className="h-5 w-5" />
-            </div>
-            <div>
-              <span className="text-lg sm:text-xl font-black tracking-tight text-slate-900">
-                EDULINGO
-              </span>
+            <EdulingoLogoMark className="h-10 w-10 transition-transform duration-200 group-hover:scale-105 group-hover:-rotate-3 drop-shadow-sm" />
+            <div className="flex items-center">
+              <EdulingoWordmark size="md" />
               <span className="ml-2 hidden lg:inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800">
                 Nv. {studentLevel.level}
               </span>

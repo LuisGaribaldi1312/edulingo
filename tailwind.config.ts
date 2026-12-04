@@ -10,11 +10,17 @@ const config: Config = {
     extend: {
       fontFamily: {
         sans: [
-          "Inter",
           "Nunito",
           "ui-sans-serif",
           "system-ui",
           "-apple-system",
+          "sans-serif",
+        ],
+        display: [
+          "Fredoka",
+          "Nunito",
+          "ui-rounded",
+          "system-ui",
           "sans-serif",
         ],
       },

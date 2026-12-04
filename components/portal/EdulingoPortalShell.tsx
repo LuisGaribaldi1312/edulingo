@@ -24,6 +24,10 @@ import {
   TrendingUp,
   Zap,
 } from "lucide-react";
+import {
+  EdulingoLogoMark,
+  EdulingoWordmark,
+} from "@/components/brand/EdulingoBrand";
 import type {
   AcademicLevelId,
   Lesson,
@@ -248,14 +252,10 @@ export function EdulingoPortalShell({
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
           {/* Logo EDULINGO */}
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-500 text-white border-b-4 border-emerald-700 shadow-sm">
-              <GraduationCap className="h-6 w-6" />
-            </div>
+            <EdulingoLogoMark className="h-11 w-11 drop-shadow-sm" />
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xl font-black tracking-tight text-slate-900">
-                  EDULINGO
-                </span>
+                <EdulingoWordmark size="md" />
                 <span className="hidden sm:inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-extrabold text-emerald-800">
                   Fase 1 · Portal Base
                 </span>

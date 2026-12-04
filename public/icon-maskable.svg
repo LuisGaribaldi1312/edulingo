@@ -1,8 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-  <rect width="512" height="512" fill="#10B981"/>
-  <circle cx="256" cy="256" r="176" fill="#059669" fill-opacity="0.45"/>
-  <path d="M256 138L392 206L256 274L120 206L256 138Z" fill="#FFFFFF"/>
-  <path d="M174 244V318C174 346 211 370 256 370C301 370 338 346 338 318V244L256 285L174 244Z" fill="#ECFDF5"/>
-  <circle cx="372" cy="282" r="18" fill="#FDE047"/>
-  <path d="M372 214V268" stroke="#FDE047" stroke-width="16" stroke-linecap="round"/>
+  <defs>
+    <linearGradient id="bg" x1="64" y1="32" x2="448" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="55%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="352" y1="112" x2="432" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="196" fill="#047857" fill-opacity="0.35"/>
+  <path d="M120 292C120 278.4 132 268.8 145.6 272C179.2 280 219.2 294.4 256 320V404C217.6 381.6 176.8 369.6 140 364.8C128.8 363.2 120 353.6 120 342.4V292Z" fill="#FFFFFF"/>
+  <path d="M392 292C392 278.4 380 268.8 366.4 272C332.8 280 292.8 294.4 256 320V404C294.4 381.6 335.2 369.6 372 364.8C383.2 363.2 392 353.6 392 342.4V292Z" fill="#D1FAE5"/>
+  <path d="M256 320V404" stroke="#059669" stroke-width="16" stroke-linecap="round"/>
+  <path d="M256 104L408 177.6L256 251.2L104 177.6L256 104Z" fill="#FFFFFF"/>
+  <path d="M168 214.4V259.2C168 280 207.2 297.6 256 297.6C304.8 297.6 344 280 344 259.2V214.4L256 256.8L168 214.4Z" fill="#ECFDF5"/>
+  <path d="M384 188.8V260" stroke="url(#gold)" stroke-width="22" stroke-linecap="round"/>
+  <circle cx="384" cy="278.4" r="24" fill="#FACC15"/>
+  <path d="M140 88L149.6 114.4L176 124L149.6 133.6L140 160L130.4 133.6L104 124L130.4 114.4L140 88Z" fill="#FDE047"/>
 </svg>

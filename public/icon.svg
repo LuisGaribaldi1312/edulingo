@@ -1,8 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
-  <rect width="128" height="128" rx="32" fill="#10B981"/>
-  <rect y="114" width="128" height="14" rx="7" fill="#047857" fill-opacity="0.45"/>
-  <path d="M64 26L104 46L64 66L24 46L64 26Z" fill="#FFFFFF"/>
-  <path d="M40 57V79C40 87 51 94 64 94C77 94 88 87 88 79V57L64 69L40 57Z" fill="#ECFDF5"/>
-  <circle cx="98" cy="68" r="6" fill="#FDE047"/>
-  <path d="M98 48V64" stroke="#FDE047" stroke-width="5" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="55%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="32" y1="4" x2="32" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="44" y1="14" x2="54" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="4" width="60" height="58" rx="18" fill="#047857"/>
+  <rect x="2" y="2" width="60" height="56" rx="18" fill="url(#bg)"/>
+  <rect x="5" y="4" width="54" height="24" rx="14" fill="url(#gloss)"/>
+  <path d="M15 36.5C15 34.8 16.5 33.6 18.2 34C22.4 35 27.4 36.8 32 40V50.5C27.2 47.7 22.1 46.2 17.5 45.6C16.1 45.4 15 44.2 15 42.8V36.5Z" fill="#FFFFFF"/>
+  <path d="M49 36.5C49 34.8 47.5 33.6 45.8 34C41.6 35 36.6 36.8 32 40V50.5C36.8 47.7 41.9 46.2 46.5 45.6C47.9 45.4 49 44.2 49 42.8V36.5Z" fill="#D1FAE5"/>
+  <path d="M32 40V50.5" stroke="#059669" stroke-width="2" stroke-linecap="round"/>
+  <path d="M32 13L51 22.2L32 31.4L13 22.2L32 13Z" fill="#FFFFFF"/>
+  <path d="M21 26.8V32.4C21 35 25.9 37.2 32 37.2C38.1 37.2 43 35 43 32.4V26.8L32 32.1L21 26.8Z" fill="#ECFDF5"/>
+  <path d="M48 23.6V32.5" stroke="url(#gold)" stroke-width="2.8" stroke-linecap="round"/>
+  <circle cx="48" cy="34.8" r="3" fill="#FACC15"/>
+  <path d="M17.5 11L18.7 14.3L22 15.5L18.7 16.7L17.5 20L16.3 16.7L13 15.5L16.3 14.3L17.5 11Z" fill="#FDE047"/>
 </svg>

@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
   Cloud,
-  GraduationCap,
   Lock,
   LogOut,
   Mail,
@@ -14,6 +13,10 @@ import {
   UserPlus,
 } from "lucide-react";
 import { z } from "zod";
+import {
+  EdulingoLogoMark,
+  EdulingoWordmark,
+} from "@/components/brand/EdulingoBrand";
 import { GamificationHud } from "@/components/ui/GamificationHud";
 import { useEdulingo } from "@/lib/store/edulingo-store";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -127,12 +130,11 @@ export default function AuthPage() {
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10">
         <div className="rounded-3xl border-2 border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500 text-white border-b-4 border-emerald-700">
-              <GraduationCap className="h-6 w-6" />
-            </div>
+            <EdulingoLogoMark className="h-12 w-12 shrink-0 drop-shadow-sm" />
             <div>
-              <h1 className="text-xl font-black text-slate-900">
-                Cuenta EDULINGO
+              <h1 className="flex items-baseline gap-1.5 text-xl font-black text-slate-900">
+                <span>Cuenta</span>
+                <EdulingoWordmark size="sm" />
               </h1>
               <p className="text-xs font-semibold text-slate-500">
                 Sincroniza tu XP, racha y avance en cualquier dispositivo
