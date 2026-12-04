@@ -13,6 +13,7 @@ import {
   AvatarCoachBanner,
   EdulingoAvatar,
 } from "@/components/brand/EdulingoAvatar";
+import { ExerciseIllustration } from "@/components/lesson/ExerciseIllustration";
 import { FillBlankCard } from "@/components/lesson/FillBlankCard";
 import { MultipleChoiceCard } from "@/components/lesson/MultipleChoiceCard";
 import { OrderingCard } from "@/components/lesson/OrderingCard";
@@ -191,6 +192,12 @@ export default function ReviewPage() {
                       <span>+1 al acertar</span>
                     </span>
                   </div>
+
+                  <ExerciseIllustration
+                    prompt={ctx.question.prompt}
+                    exerciseType={ctx.question.exerciseType}
+                    subject={ctx.subject}
+                  />
 
                   <div className="mt-5">
                     {ctx.question.exerciseType === "multiple_choice" && (

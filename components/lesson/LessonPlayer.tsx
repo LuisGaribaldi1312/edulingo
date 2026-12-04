@@ -22,6 +22,7 @@ import {
   EdulingoAvatar,
   getAvatarForLevel,
 } from "@/components/brand/EdulingoAvatar";
+import { ExerciseIllustration } from "@/components/lesson/ExerciseIllustration";
 import { FillBlankCard } from "@/components/lesson/FillBlankCard";
 import { MultipleChoiceCard } from "@/components/lesson/MultipleChoiceCard";
 import { OrderingCard } from "@/components/lesson/OrderingCard";
@@ -557,7 +558,13 @@ export function LessonPlayer({
           </div>
         )}
 
-        <div className="mt-6">
+        <ExerciseIllustration
+          prompt={currentQuestion.prompt}
+          exerciseType={currentQuestion.exerciseType}
+          subject={subject}
+        />
+
+        <div className="mt-5">
           {currentQuestion.exerciseType === "multiple_choice" && (
             <MultipleChoiceCard
               question={currentQuestion}
