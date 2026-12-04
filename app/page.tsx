@@ -112,9 +112,9 @@ export default function HomePage() {
         onSelect={setActiveLevel}
       />
 
-      <main className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12">
+      <main className="grid w-full flex-1 grid-cols-1 gap-5 px-3 py-5 pb-24 sm:px-6 lg:grid-cols-12 lg:gap-6 lg:px-8 md:pb-8">
         {/* Columna Izquierda: Selector de Materia con barra de dominio */}
-        <aside className="lg:col-span-4 space-y-6">
+        <aside className="lg:col-span-4 xl:col-span-3 space-y-6">
           <SubjectSelector
             level={activeLevel}
             subjects={levelSubjects}
@@ -140,7 +140,7 @@ export default function HomePage() {
         </aside>
 
         {/* Columna Central: Árbol interactivo de nodos estilo Duolingo */}
-        <section className="lg:col-span-5 space-y-6">
+        <section className="lg:col-span-5 xl:col-span-6 space-y-6">
           <AvatarCoachBanner
             avatarId={levelGuide.id}
             title={

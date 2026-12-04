@@ -88,7 +88,7 @@ export default function ReviewPage() {
     <div className="min-h-screen flex flex-col bg-slate-50">
       <GamificationHud />
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
+      <main className="w-full flex-1 px-3 py-6 pb-24 sm:px-6 lg:px-8 md:pb-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-black text-slate-900">

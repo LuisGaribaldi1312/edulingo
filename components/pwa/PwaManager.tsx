@@ -66,7 +66,7 @@ export function PwaManager() {
       )}
 
       {deferredPrompt && !dismissedInstall && (
-        <div className="fixed bottom-4 right-4 z-50 flex max-w-sm items-center gap-3 rounded-2xl border-2 border-emerald-600 bg-white p-3.5 shadow-xl">
+        <div className="fixed bottom-20 right-4 md:bottom-4 z-50 flex max-w-sm items-center gap-3 rounded-2xl border-2 border-emerald-600 bg-white p-3.5 shadow-xl">
           <button
             type="button"
             onClick={() => void handleInstallClick()}

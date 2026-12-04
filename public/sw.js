@@ -1,4 +1,4 @@
-const CACHE_NAME = "edulingo-pwa-v1";
+const CACHE_NAME = "edulingo-pwa-v2";
 const PRECACHE_URLS = [
   "/",
   "/review",
@@ -40,20 +40,22 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Navegación HTML: Network-First con respaldo inmediato en caché offline
+  // Navegación HTML: Cache-First / Stale-While-Revalidate para abrir de inmediato al tocar el ícono
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-          return response;
-        })
-        .catch(() =>
-          caches
-            .match(request)
-            .then((cached) => cached || caches.match("/"))
-        )
+      caches.match(request).then((cachedResponse) => {
+        const networkFetch = fetch(request)
+          .then((response) => {
+            if (response && response.status === 200) {
+              const clone = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+            }
+            return response;
+          })
+          .catch(() => cachedResponse || caches.match("/"));
+
+        return cachedResponse || networkFetch;
+      })
     );
     return;
   }

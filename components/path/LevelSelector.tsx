@@ -50,8 +50,8 @@ export function LevelSelector({
   const activeTheme = LEVEL_THEMES[activeSlug];
 
   return (
-    <section className="border-b border-slate-200 bg-white">
-      <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6">
+    <section className="w-full border-b border-slate-200 bg-white">
+      <div className="w-full px-3 py-3.5 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-xs font-extrabold uppercase tracking-wider text-slate-400">
             1. Elige tu Nivel Académico

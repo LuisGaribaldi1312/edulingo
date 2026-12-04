@@ -78,7 +78,7 @@ export default function ProfilePage() {
     <div className="min-h-screen flex flex-col bg-slate-50">
       <GamificationHud />
 
-      <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-8 sm:px-6">
+      <main className="w-full flex-1 space-y-6 px-3 py-6 pb-24 sm:px-6 lg:px-8 md:pb-8">
         {/* Cabecera del Estudiante */}
         <section className="rounded-3xl border-2 border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
