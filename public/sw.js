@@ -1,4 +1,4 @@
-const CACHE_NAME = "edulingo-pwa-v2";
+const CACHE_NAME = "edulingo-pwa-v3";
 const PRECACHE_URLS = [
   "/",
   "/review",

@@ -24,9 +24,12 @@ export function PwaManager() {
     window.addEventListener("offline", handleOffline);
 
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {
-        // Ignorar en entornos de desarrollo sin HTTPS
-      });
+      navigator.serviceWorker
+        .register("/sw.js", { updateViaCache: "none" })
+        .then((registration) => registration.update())
+        .catch(() => {
+          // Ignorar en entornos de desarrollo sin HTTPS
+        });
     }
 
     const handleBeforeInstallPrompt = (e: Event) => {
