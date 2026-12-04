@@ -4,13 +4,14 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   CheckCircle2,
-  Crown,
   Flame,
   Heart,
   Lightbulb,
   ShieldCheck,
   Sparkles,
+  Star,
   Trophy,
+  Volume2,
   X,
   XCircle,
   Zap,
@@ -19,6 +20,13 @@ import { FillBlankCard } from "@/components/lesson/FillBlankCard";
 import { MultipleChoiceCard } from "@/components/lesson/MultipleChoiceCard";
 import { OrderingCard } from "@/components/lesson/OrderingCard";
 import { TrueFalseCard } from "@/components/lesson/TrueFalseCard";
+import {
+  playCorrectSound,
+  playIncorrectSound,
+  playLessonCompleteAudio,
+  playStarIlluminateSound,
+  speakStarsConfirmation,
+} from "@/lib/audio/sound-effects";
 import {
   type GradeResult,
   gradeQuestion,
@@ -119,8 +127,10 @@ export function LessonPlayer({
     setGradeResult(result);
 
     if (result.isCorrect) {
+      playCorrectSound();
       setCorrectCount((prev) => prev + 1);
     } else {
+      playIncorrectSound();
       loseHeart();
       recordMistake(currentQuestion.id, lesson.id);
     }
@@ -140,6 +150,15 @@ export function LessonPlayer({
       isPracticeSession: practiceMode,
     });
     setCompletionOutcome(outcome);
+
+    // Audios de iluminación escalonada de estrellas + confirmación de fin de lección
+    for (let s = 1; s <= outcome.crownsEarned; s += 1) {
+      const starSlot = s as 1 | 2 | 3;
+      window.setTimeout(() => {
+        playStarIlluminateSound(starSlot);
+      }, (s - 1) * 180);
+    }
+    playLessonCompleteAudio(outcome.crownsEarned, lesson.title);
   };
 
   // ================= PANTALLA FINAL DE VICTORIA =================
@@ -163,8 +182,52 @@ export function LessonPlayer({
             {lesson.title} · {subject?.name ?? "EDULINGO"}
           </p>
 
+          {/* Ranking de 3 Estrellas con efecto de iluminación */}
+          <div className="mt-5 flex flex-col items-center">
+            <div className="flex items-center justify-center gap-3 rounded-2xl border-2 border-amber-200 bg-amber-50/70 px-6 py-3.5">
+              {[1, 2, 3].map((slot) => {
+                const earned = completionOutcome.crownsEarned >= slot;
+                return (
+                  <Star
+                    key={slot}
+                    style={
+                      earned
+                        ? { animationDelay: `${(slot - 1) * 180}ms` }
+                        : undefined
+                    }
+                    className={`h-10 w-10 transition-all ${
+                      earned
+                        ? "star-illuminated fill-amber-400 text-amber-500"
+                        : "fill-slate-100 text-slate-300"
+                    }`}
+                  />
+                );
+              })}
+            </div>
+            <p className="mt-2 text-xs font-extrabold text-amber-800">
+              {completionOutcome.crownsEarned === 3
+                ? "¡3 de 3 estrellas iluminadas! Completaste los 10 ejercicios sin errores."
+                : completionOutcome.crownsEarned === 2
+                ? "¡2 de 3 estrellas iluminadas! Respondiste correctamente la mayoría."
+                : "1 de 3 estrellas iluminadas. Completa 10/10 para lograr las 3 estrellas."}
+            </p>
+            <button
+              type="button"
+              onClick={() =>
+                speakStarsConfirmation(
+                  completionOutcome.crownsEarned,
+                  lesson.title
+                )
+              }
+              className="mt-2 inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3 py-1 text-xs font-extrabold text-amber-800 hover:bg-amber-50 transition-colors"
+            >
+              <Volume2 className="h-3.5 w-3.5" />
+              <span>Escuchar confirmación de estrellas</span>
+            </button>
+          </div>
+
           {/* Métricas de recompensa */}
-          <div className="mt-6 grid grid-cols-3 gap-3">
+          <div className="mt-5 grid grid-cols-3 gap-3">
             <div className="rounded-2xl border-2 border-amber-200 bg-amber-50 p-3">
               <div className="text-[11px] font-extrabold uppercase text-amber-700">
                 XP Ganado
@@ -177,10 +240,10 @@ export function LessonPlayer({
 
             <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-50 p-3">
               <div className="text-[11px] font-extrabold uppercase text-emerald-700">
-                Precisión
+                Aciertos
               </div>
               <div className="mt-1 text-lg font-black text-emerald-900">
-                {accuracy}%
+                {correctCount}/{questions.length} ({accuracy}%)
               </div>
             </div>
 
@@ -193,13 +256,6 @@ export function LessonPlayer({
                 <span>{completionOutcome.newStreak} d</span>
               </div>
             </div>
-          </div>
-
-          <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-4 py-1.5 text-xs font-extrabold text-amber-900">
-            <Crown className="h-4 w-4 fill-amber-500 text-amber-600" />
-            <span>
-              Dominio obtenido: {completionOutcome.crownsEarned} / 3 coronas
-            </span>
           </div>
 
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">

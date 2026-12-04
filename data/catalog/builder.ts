@@ -206,7 +206,7 @@ for (const bp of ALL_BLUEPRINTS) {
     id: unitId,
     subjectId,
     title: `Ruta Completa: ${bp.name}`,
-    description: `${bp.description} (4 micro-lecciones · 40 ejercicios totales).`,
+    description: `${bp.description} (4 subtemas · 40 ejercicios totales).`,
     orderIndex: 1,
   });
 
@@ -239,7 +239,7 @@ for (const bp of ALL_BLUEPRINTS) {
       slot: 2,
       suffix: "precision-conceptual",
       title: "2. Precisión Conceptual",
-      objective: `Distingue términos, afirmaciones y secuencias de ${bp.name} (10 ejercicios).`,
+      objective: `Distingue términos, afirmaciones y ejemplos de ${bp.name} (10 ejercicios).`,
       xp: baseXp + 5,
       mins: 5,
     },
@@ -283,8 +283,23 @@ for (const bp of ALL_BLUEPRINTS) {
 }
 
 /**
- * Construye exactamente 10 ejercicios únicos y variados para una lección (4 lecciones × 10 = 40 por materia).
- * Usa los 4 tipos de ejercicio: multiple_choice, fill_blank, true_false y ordering.
+ * Limpia espacios y punto final de un fragmento de texto para insertarlo
+ * con gramática natural dentro de oraciones o opciones.
+ */
+function stripTrailingPeriod(text: string): string {
+  return text.trim().replace(/\.+$/, "");
+}
+
+function capitalizeSentence(text: string): string {
+  const clean = stripTrailingPeriod(text);
+  if (clean.length === 0) return "";
+  return clean.charAt(0).toUpperCase() + clean.slice(1);
+}
+
+/**
+ * Construye exactamente 10 ejercicios claros, concretos y gramaticalmente
+ * naturales para cada subtema (4 subtemas × 10 = 40 ejercicios por materia).
+ * Cubre los 4 tipos: multiple_choice, fill_blank, true_false y ordering.
  */
 function buildTenQuestionsForLesson(
   bp: SubjectBlueprint,
@@ -305,9 +320,11 @@ function buildTenQuestionsForLesson(
   const questions: Question[] = [];
 
   if (lessonSlot === 1) {
-    // Lección 1: 5 multiple_choice (definición -> término) + 3 fill_blank + 1 true_false + 1 ordering
+    // Subtema 1: 5 multiple_choice (definición clara -> término) + 3 fill_blank + 1 true_false + 1 ordering
     for (let i = 0; i < 5; i += 1) {
-      const [term, def, app] = concepts[i]!;
+      const [term, rawDef, rawApp] = concepts[i]!;
+      const def = capitalizeSentence(rawDef);
+      const app = stripTrailingPeriod(rawApp);
       const [d1, d2, d3] = pickDistractorIndices(i);
       const rawOpts = [
         { id: `o-${i}-0`, text: term },
@@ -315,16 +332,15 @@ function buildTenQuestionsForLesson(
         { id: `o-${i}-2`, text: concepts[d2]![0] },
         { id: `o-${i}-3`, text: concepts[d3]![0] },
       ];
-      // Rotación determinista para que la respuesta correcta no esté siempre primera
       const rot = (bp.code + i) % 4;
       const options = [...rawOpts.slice(rot), ...rawOpts.slice(0, rot)];
       questions.push({
         id: makeQId(i + 1),
         lessonId,
         exerciseType: "multiple_choice",
-        prompt: `En ${bp.name}, ¿qué concepto se define como «${def}»?`,
-        explanation: `Correcto: ${term} ${def} (ejemplo: ${app}).`,
-        hint: `Piensa en su uso práctico: ${app}.`,
+        prompt: `En ${bp.name}, ¿a qué término corresponde la siguiente definición? «${def}.»`,
+        explanation: `La respuesta correcta es «${term}». Significa: ${stripTrailingPeriod(rawDef)}. Ejemplo: ${app}.`,
+        hint: `Pista práctica: se relaciona con ${app}.`,
         points: pts,
         orderIndex: i + 1,
         payload: { options },
@@ -333,19 +349,21 @@ function buildTenQuestionsForLesson(
     }
 
     for (let i = 5; i < 8; i += 1) {
-      const [term, def, app] = concepts[i]!;
+      const [term, rawDef, rawApp] = concepts[i]!;
+      const def = stripTrailingPeriod(rawDef);
+      const app = stripTrailingPeriod(rawApp);
       const [d1, d2, d3] = pickDistractorIndices(i);
       questions.push({
         id: makeQId(i + 1),
         lessonId,
         exerciseType: "fill_blank",
-        prompt: `Completa el concepto clave de ${bp.name} según su definición:`,
-        explanation: `${term} corresponde exactamente a: ${def} (${app}).`,
-        hint: `Se aplica en: ${app}.`,
+        prompt: `Completa la ficha de ${bp.name} escribiendo o eligiendo el término correcto:`,
+        explanation: `El término correcto es «${term}», cuya definición es: ${def} (ejemplo: ${app}).`,
+        hint: `Ejemplo relacionado: ${app}.`,
         points: pts,
         orderIndex: i + 1,
         payload: {
-          sentenceTemplate: `El concepto que ${def} se denomina {{blank}}.`,
+          sentenceTemplate: `En ${bp.name}, el término «{{blank}}» significa: ${def}.`,
           wordBank: [term, concepts[d1]![0], concepts[d2]![0], concepts[d3]![0]].sort(),
           placeholder: "Escribe o elige el término",
         },
@@ -353,17 +371,19 @@ function buildTenQuestionsForLesson(
       });
     }
 
-    const [t0, def0] = concepts[0]!;
+    const [t0, rawDef0, rawApp0] = concepts[0]!;
+    const def0 = stripTrailingPeriod(rawDef0);
+    const app0 = stripTrailingPeriod(rawApp0);
     questions.push({
       id: makeQId(9),
       lessonId,
       exerciseType: "true_false",
-      prompt: `Evalúa la exactitud de esta afirmación sobre ${bp.name}:`,
-      explanation: `Verdadero: en ${bp.name}, ${t0} ${def0}.`,
+      prompt: `Lee con atención y decide si la siguiente afirmación sobre ${bp.name} es verdadera o falsa:`,
+      explanation: `Es verdadero: «${t0}» significa ${def0} (por ejemplo: ${app0}).`,
       points: pts,
       orderIndex: 9,
       payload: {
-        statement: `En ${bp.name}, ${t0} ${def0}.`,
+        statement: `En ${bp.name}, el término «${t0}» se define así: ${def0}.`,
       },
       answerKey: { isTrue: true },
     });
@@ -373,8 +393,8 @@ function buildTenQuestionsForLesson(
       id: makeQId(10),
       lessonId,
       exerciseType: "ordering",
-      prompt: `Ordena del primero al último el flujo metodológico correcto en ${bp.name}:`,
-      explanation: `La secuencia lógica es: 1) ${s1} → 2) ${s2} → 3) ${s3} → 4) ${s4}.`,
+      prompt: `Ordena del paso 1 al paso 4 el procedimiento correcto en ${bp.name}:`,
+      explanation: `El orden lógico correcto es: 1) ${s1} → 2) ${s2} → 3) ${s3} → 4) ${s4}.`,
       points: pts + 5,
       orderIndex: 10,
       payload: {
@@ -392,16 +412,16 @@ function buildTenQuestionsForLesson(
   }
 
   if (lessonSlot === 2) {
-    // Lección 2: 5 multiple_choice (término -> definición) + 3 fill_blank (conceptos 0..2) + 2 true_false (1 falso misconception + 1 verdadero)
+    // Subtema 2: 5 multiple_choice (término -> definición redactada en oración completa) + 3 fill_blank + 2 true_false
     for (let i = 0; i < 5; i += 1) {
       const idx = (i + 3) % concepts.length;
-      const [term, def, app] = concepts[idx]!;
+      const [term, rawDef, rawApp] = concepts[idx]!;
       const [d1, d2, d3] = pickDistractorIndices(idx);
       const rawOpts = [
-        { id: `o2-${i}-0`, text: def },
-        { id: `o2-${i}-1`, text: concepts[d1]![1] },
-        { id: `o2-${i}-2`, text: concepts[d2]![1] },
-        { id: `o2-${i}-3`, text: concepts[d3]![1] },
+        { id: `o2-${i}-0`, text: `${capitalizeSentence(rawDef)}.` },
+        { id: `o2-${i}-1`, text: `${capitalizeSentence(concepts[d1]![1])}.` },
+        { id: `o2-${i}-2`, text: `${capitalizeSentence(concepts[d2]![1])}.` },
+        { id: `o2-${i}-3`, text: `${capitalizeSentence(concepts[d3]![1])}.` },
       ];
       const rot = (bp.code + i + 1) % 4;
       const options = [...rawOpts.slice(rot), ...rawOpts.slice(0, rot)];
@@ -409,8 +429,8 @@ function buildTenQuestionsForLesson(
         id: makeQId(i + 1),
         lessonId,
         exerciseType: "multiple_choice",
-        prompt: `¿Cuál de las siguientes descripciones define correctamente a «${term}»?`,
-        explanation: `«${term}» ${def}. Ejemplo frecuente: ${app}.`,
+        prompt: `En ${bp.name}, ¿qué opción explica correctamente qué es «${term}»?`,
+        explanation: `«${term}» se define así: ${stripTrailingPeriod(rawDef)}. Ejemplo: ${stripTrailingPeriod(rawApp)}.`,
         points: pts,
         orderIndex: i + 1,
         payload: { options },
@@ -419,19 +439,21 @@ function buildTenQuestionsForLesson(
     }
 
     for (let i = 0; i < 3; i += 1) {
-      const [term, def, app] = concepts[i]!;
+      const [term, rawDef, rawApp] = concepts[i]!;
+      const app = stripTrailingPeriod(rawApp);
       const [d1, d2, d3] = pickDistractorIndices(i);
       questions.push({
         id: makeQId(6 + i),
         lessonId,
         exerciseType: "fill_blank",
-        prompt: `Identifica el término que corresponde a este ejemplo de ${bp.name}:`,
-        explanation: `El caso «${app}» ilustra directamente a ${term} (${def}).`,
+        prompt: `Lee el ejemplo y completa el nombre del concepto de ${bp.name}:`,
+        explanation: `El ejemplo «${app}» corresponde a «${term}» (${stripTrailingPeriod(rawDef)}).`,
         points: pts,
         orderIndex: 6 + i,
         payload: {
-          sentenceTemplate: `Un ejemplo directo de {{blank}} es: ${app}.`,
+          sentenceTemplate: `El ejemplo «${app}» ilustra el concepto de {{blank}}.`,
           wordBank: [term, concepts[d1]![0], concepts[d2]![0], concepts[d3]![0]].sort(),
+          placeholder: "Escribe o elige el término",
         },
         answerKey: { acceptedValues: [term], caseSensitive: false },
       });
@@ -442,25 +464,25 @@ function buildTenQuestionsForLesson(
       id: makeQId(9),
       lessonId,
       exerciseType: "true_false",
-      prompt: `Detecta si este enunciado de ${bp.name} es verdadero o un error frecuente:`,
-      explanation: mythExp,
+      prompt: `Analiza esta idea sobre ${bp.name} e indica si es verdadera o falsa:`,
+      explanation: capitalizeSentence(mythExp) + ".",
       points: pts,
       orderIndex: 9,
-      payload: { statement: mythStmt },
+      payload: { statement: capitalizeSentence(mythStmt) + "." },
       answerKey: { isTrue: false },
     });
 
-    const [t4, def4, app4] = concepts[4]!;
+    const [t4, rawDef4, rawApp4] = concepts[4]!;
     questions.push({
       id: makeQId(10),
       lessonId,
       exerciseType: "true_false",
-      prompt: `Valida la siguiente relación conceptual en ${bp.name}:`,
-      explanation: `Verdadero: ${t4} ${def4}, como ocurre en «${app4}».`,
+      prompt: `Confirma si esta relación de ejemplo y concepto en ${bp.name} es correcta:`,
+      explanation: `Es verdadero: «${t4}» significa ${stripTrailingPeriod(rawDef4)}, como en «${stripTrailingPeriod(rawApp4)}».`,
       points: pts,
       orderIndex: 10,
       payload: {
-        statement: `El concepto «${t4}» se aplica directamente en situaciones como: ${app4}.`,
+        statement: `El ejemplo «${stripTrailingPeriod(rawApp4)}» corresponde al concepto «${t4}».`,
       },
       answerKey: { isTrue: true },
     });
@@ -469,10 +491,11 @@ function buildTenQuestionsForLesson(
   }
 
   if (lessonSlot === 3) {
-    // Lección 3: Casos aplicados (6 multiple_choice de escenario -> concepto + 2 fill_blank conceptos 3..4 + 2 true_false)
+    // Subtema 3: Casos aplicados (6 multiple_choice claros + 2 fill_blank + 2 true_false)
     for (let i = 0; i < 6; i += 1) {
       const idx = (i + 2) % concepts.length;
-      const [term, def, app] = concepts[idx]!;
+      const [term, rawDef, rawApp] = concepts[idx]!;
+      const app = stripTrailingPeriod(rawApp);
       const [d1, d2, d3] = pickDistractorIndices(idx);
       const rawOpts = [
         { id: `o3-${i}-0`, text: term },
@@ -486,8 +509,8 @@ function buildTenQuestionsForLesson(
         id: makeQId(i + 1),
         lessonId,
         exerciseType: "multiple_choice",
-        prompt: `Caso práctico (${bp.name}): te enfrentas al escenario «${app}». ¿Qué concepto o herramienta debes aplicar?`,
-        explanation: `Debes aplicar ${term}, ya que ${def}.`,
+        prompt: `Aplicación práctica de ${bp.name}: ¿qué concepto se muestra en el caso «${app}»?`,
+        explanation: `Corresponde a «${term}», ya que su significado es: ${stripTrailingPeriod(rawDef)}.`,
         points: pts,
         orderIndex: i + 1,
         payload: { options },
@@ -497,36 +520,38 @@ function buildTenQuestionsForLesson(
 
     for (let i = 0; i < 2; i += 1) {
       const idx = 3 + i;
-      const [term, def, app] = concepts[idx]!;
+      const [term, rawDef, rawApp] = concepts[idx]!;
+      const app = stripTrailingPeriod(rawApp);
       const [d1, d2, d3] = pickDistractorIndices(idx);
       questions.push({
         id: makeQId(7 + i),
         lessonId,
         exerciseType: "fill_blank",
-        prompt: `Completa la recomendación técnica para este caso de ${bp.name}:`,
-        explanation: `Al trabajar con «${app}», se emplea ${term} porque ${def}.`,
+        prompt: `Completa la oración aplicando tus conocimientos de ${bp.name}:`,
+        explanation: `En «${app}» se aplica «${term}» porque su función es: ${stripTrailingPeriod(rawDef)}.`,
         points: pts,
         orderIndex: 7 + i,
         payload: {
-          sentenceTemplate: `Al resolver «${app}», el concepto central a dominar es {{blank}}.`,
+          sentenceTemplate: `Cuando analizamos «${app}» en ${bp.name}, estamos aplicando el concepto de {{blank}}.`,
           wordBank: [term, concepts[d1]![0], concepts[d2]![0], concepts[d3]![0]].sort(),
+          placeholder: "Escribe o elige el término",
         },
         answerKey: { acceptedValues: [term], caseSensitive: false },
       });
     }
 
-    const [t6, def6] = concepts[6]!;
-    const [t7, def7] = concepts[7]!;
+    const [t6, rawDef6] = concepts[6]!;
+    const [t7, rawDef7] = concepts[7]!;
     questions.push({
       id: makeQId(9),
       lessonId,
       exerciseType: "true_false",
-      prompt: `Comprueba si la siguiente asociación es correcta o está invertida:`,
-      explanation: `Falso: esa definición pertenece en realidad a ${t7} (${def7}), mientras que ${t6} ${def6}.`,
+      prompt: `Revisa cuidadosamente si la siguiente definición de ${bp.name} es correcta o está intercambiada:`,
+      explanation: `Es falso: esa descripción pertenece en realidad a «${t7}» (${stripTrailingPeriod(rawDef7)}), mientras que «${t6}» significa ${stripTrailingPeriod(rawDef6)}.`,
       points: pts,
       orderIndex: 9,
       payload: {
-        statement: `En ${bp.name}, «${t6}» se define como: ${def7}.`,
+        statement: `En ${bp.name}, «${t6}» significa: ${stripTrailingPeriod(rawDef7)}.`,
       },
       answerKey: { isTrue: false },
     });
@@ -535,12 +560,12 @@ function buildTenQuestionsForLesson(
       id: makeQId(10),
       lessonId,
       exerciseType: "true_false",
-      prompt: `Verifica esta conclusión práctica de ${bp.name}:`,
-      explanation: `Verdadero: ${t7} ${def7}.`,
+      prompt: `Verifica si la siguiente descripción de ${bp.name} es verdadera:`,
+      explanation: `Es verdadero: «${t7}» significa ${stripTrailingPeriod(rawDef7)}.`,
       points: pts,
       orderIndex: 10,
       payload: {
-        statement: `Comprender «${t7}» implica saber que ${def7}.`,
+        statement: `En ${bp.name}, el concepto «${t7}» se define como: ${stripTrailingPeriod(rawDef7)}.`,
       },
       answerKey: { isTrue: true },
     });
@@ -548,16 +573,17 @@ function buildTenQuestionsForLesson(
     return questions;
   }
 
-  // Lección 4: Reto de Dominio Integral (4 multiple_choice + 3 fill_blank + 2 true_false + 1 ordering)
+  // Subtema 4: Reto de Dominio Integral (4 multiple_choice + 3 fill_blank + 2 true_false + 1 ordering)
   for (let i = 0; i < 4; i += 1) {
     const idx = i * 2;
-    const [term, def, app] = concepts[idx]!;
+    const [term, rawDef, rawApp] = concepts[idx]!;
+    const app = stripTrailingPeriod(rawApp);
     const [d1, d2, d3] = pickDistractorIndices(idx);
     const rawOpts = [
-      { id: `o4-${i}-0`, text: `${term}: ${app}` },
-      { id: `o4-${i}-1`, text: `${concepts[d1]![0]}: ${concepts[d2]![2]}` },
-      { id: `o4-${i}-2`, text: `${concepts[d2]![0]}: ${concepts[d3]![2]}` },
-      { id: `o4-${i}-3`, text: `${concepts[d3]![0]}: ${concepts[d1]![2]}` },
+      { id: `o4-${i}-0`, text: `${term} → ${app}` },
+      { id: `o4-${i}-1`, text: `${concepts[d1]![0]} → ${stripTrailingPeriod(concepts[d2]![2])}` },
+      { id: `o4-${i}-2`, text: `${concepts[d2]![0]} → ${stripTrailingPeriod(concepts[d3]![2])}` },
+      { id: `o4-${i}-3`, text: `${concepts[d3]![0]} → ${stripTrailingPeriod(concepts[d1]![2])}` },
     ];
     const rot = (bp.code + i + 3) % 4;
     const options = [...rawOpts.slice(rot), ...rawOpts.slice(0, rot)];
@@ -565,8 +591,8 @@ function buildTenQuestionsForLesson(
       id: makeQId(i + 1),
       lessonId,
       exerciseType: "multiple_choice",
-      prompt: `Reto de dominio (${bp.name}): selecciona el par concepto–aplicación que es 100% consistente:`,
-      explanation: `El único emparejamiento correcto es «${term}: ${app}», porque ${term} ${def}.`,
+      prompt: `Reto de dominio en ${bp.name}: selecciona el único par «Concepto → Ejemplo» que es correcto:`,
+      explanation: `La única relación correcta es «${term} → ${app}», porque «${term}» significa: ${stripTrailingPeriod(rawDef)}.`,
       points: pts + 5,
       orderIndex: i + 1,
       payload: { options },
@@ -576,19 +602,21 @@ function buildTenQuestionsForLesson(
 
   for (let i = 0; i < 3; i += 1) {
     const idx = 5 + i;
-    const [term, def] = concepts[idx]!;
+    const [term, rawDef] = concepts[idx]!;
+    const def = stripTrailingPeriod(rawDef);
     const [d1, d2, d3] = pickDistractorIndices(idx);
     questions.push({
       id: makeQId(5 + i),
       lessonId,
       exerciseType: "fill_blank",
-      prompt: `Reto sin pistas de ${bp.name}: escribe o elige el término exacto:`,
-      explanation: `Respuesta esperada: ${term} (${def}).`,
+      prompt: `Reto de precisión en ${bp.name}: completa la ficha con el término exacto:`,
+      explanation: `La respuesta correcta es «${term}», que significa: ${def}.`,
       points: pts + 5,
       orderIndex: 5 + i,
       payload: {
-        sentenceTemplate: `Dentro de ${bp.name}, {{blank}} es el término preciso para indicar que ${def}.`,
+        sentenceTemplate: `En ${bp.name}, el concepto {{blank}} corresponde a: ${def}.`,
         wordBank: [term, concepts[d1]![0], concepts[d2]![0], concepts[d3]![0]].sort(),
+        placeholder: "Escribe o elige el término",
       },
       answerKey: { acceptedValues: [term], caseSensitive: false },
     });
@@ -599,25 +627,25 @@ function buildTenQuestionsForLesson(
     id: makeQId(8),
     lessonId,
     exerciseType: "true_false",
-    prompt: `Diagnóstico de error avanzado en ${bp.name}:`,
-    explanation: myth2Exp,
+    prompt: `Diagnóstico conceptual en ${bp.name}: decide si esta afirmación es verdadera o falsa:`,
+    explanation: capitalizeSentence(myth2Exp) + ".",
     points: pts + 5,
     orderIndex: 8,
-    payload: { statement: myth2Stmt },
+    payload: { statement: capitalizeSentence(myth2Stmt) + "." },
     answerKey: { isTrue: false },
   });
 
-  const [t1, def1, app1] = concepts[1]!;
+  const [t1, rawDef1, rawApp1] = concepts[1]!;
   questions.push({
     id: makeQId(9),
     lessonId,
     exerciseType: "true_false",
-    prompt: `Evaluación final de rigor conceptual en ${bp.name}:`,
-    explanation: `Verdadero: ${t1} ${def1}, demostrado en «${app1}».`,
+    prompt: `Evalúa la validez de esta afirmación final sobre ${bp.name}:`,
+    explanation: `Es verdadero: «${t1}» significa ${stripTrailingPeriod(rawDef1)}, como se observa en «${stripTrailingPeriod(rawApp1)}».`,
     points: pts + 5,
     orderIndex: 9,
     payload: {
-      statement: `En ${bp.name}, aplicar correctamente «${t1}» (${app1}) se sustenta en que ${def1}.`,
+      statement: `En ${bp.name}, «${t1}» significa «${stripTrailingPeriod(rawDef1)}» y se ilustra con «${stripTrailingPeriod(rawApp1)}».`,
     },
     answerKey: { isTrue: true },
   });
@@ -627,8 +655,8 @@ function buildTenQuestionsForLesson(
     id: makeQId(10),
     lessonId,
     exerciseType: "ordering",
-    prompt: `Desafío final de ${bp.name}: reconstruye las 4 fases clave en orden riguroso:`,
-    explanation: `El flujo completo validado es: ${s1} → ${s2} → ${s3} → ${s4}.`,
+    prompt: `Desafío final de ${bp.name}: ordena del primero al último los 4 pasos del proceso:`,
+    explanation: `La secuencia correcta completa es: 1) ${s1} → 2) ${s2} → 3) ${s3} → 4) ${s4}.`,
     points: pts + 5,
     orderIndex: 10,
     payload: {

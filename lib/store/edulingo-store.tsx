@@ -141,8 +141,9 @@ function createDefaultState(): PersistedStudentState {
 
 function computeCrownsFromAccuracy(accuracyPercent: number): number {
   if (accuracyPercent >= 100) return 3;
-  if (accuracyPercent >= 85) return 2;
-  return 1;
+  if (accuracyPercent >= 70) return 2;
+  if (accuracyPercent >= 1) return 1;
+  return 0;
 }
 
 function nextLeitnerReviewIso(box: 1 | 2 | 3 | 4 | 5): string {

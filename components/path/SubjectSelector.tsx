@@ -209,6 +209,8 @@ export function SubjectSelector({
               progressList
             );
             const completion = calculateSubjectCompletionPercent(resolved);
+            const totalStars = resolved.reduce((acc, l) => acc + l.crowns, 0);
+            const maxStars = resolved.length * 3;
 
             return (
               <button
@@ -252,6 +254,9 @@ export function SubjectSelector({
                           }}
                         />
                       </div>
+                      <span className="text-[10px] font-extrabold text-amber-600">
+                        ★ {totalStars}/{maxStars}
+                      </span>
                       <span className="text-[10px] font-extrabold text-slate-400">
                         40 ejercicios
                       </span>

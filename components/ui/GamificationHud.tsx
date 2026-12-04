@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -13,8 +13,14 @@ import {
   RotateCcw,
   ShieldCheck,
   User,
+  Volume2,
+  VolumeX,
   Zap,
 } from "lucide-react";
+import {
+  isSoundEnabled,
+  setSoundEnabled,
+} from "@/lib/audio/sound-effects";
 import { useEdulingo } from "@/lib/store/edulingo-store";
 
 export function GamificationHud() {
@@ -28,6 +34,18 @@ export function GamificationHud() {
     pendingMistakesCount,
     togglePracticeMode,
   } = useEdulingo();
+
+  const [soundOn, setSoundOn] = useState<boolean>(true);
+
+  useEffect(() => {
+    setSoundOn(isSoundEnabled());
+  }, []);
+
+  const handleToggleSound = () => {
+    const next = !soundOn;
+    setSoundOn(next);
+    setSoundEnabled(next);
+  };
 
   const navItems = [
     {
@@ -101,8 +119,30 @@ export function GamificationHud() {
           </nav>
         </div>
 
-        {/* Estadísticas de Racha, XP, Modo Práctica, Corazones y Auth */}
+        {/* Estadísticas de Racha, XP, Modo Práctica, Audio, Corazones y Auth */}
         <div className="flex items-center gap-2 sm:gap-2.5">
+          <button
+            type="button"
+            onClick={handleToggleSound}
+            title={
+              soundOn
+                ? "Silenciar audios y confirmación por voz"
+                : "Activar audios y confirmación por voz"
+            }
+            aria-label={soundOn ? "Silenciar audio" : "Activar audio"}
+            className={`inline-flex items-center justify-center rounded-xl border-2 p-1.5 text-xs font-extrabold transition-all ${
+              soundOn
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                : "border-slate-200 bg-slate-50 text-slate-400 hover:bg-slate-100"
+            }`}
+          >
+            {soundOn ? (
+              <Volume2 className="h-4 w-4" />
+            ) : (
+              <VolumeX className="h-4 w-4" />
+            )}
+          </button>
+
           <button
             type="button"
             onClick={() => togglePracticeMode()}

@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Check, Crown, Lock, Play, Sparkles } from "lucide-react";
+import { Check, Lock, Play, Sparkles, Star } from "lucide-react";
 import type { ResolvedLesson } from "@/lib/progression";
 import type { AcademicLevelSlug, Unit } from "@/types/edulingo";
 
@@ -30,22 +30,81 @@ const NODE_UNLOCKED_STYLE: Record<AcademicLevelSlug, string> = {
 
 const OFFSETS = ["translate-x-0", "-translate-x-8", "translate-x-8"];
 
+function StarRankingRow({
+  stars,
+  isCompleted,
+}: {
+  stars: number;
+  isCompleted: boolean;
+}) {
+  return (
+    <div
+      className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 shadow-sm"
+      aria-label={`Ranking de ${stars} de 3 estrellas`}
+    >
+      {[1, 2, 3].map((slot) => {
+        const lit = stars >= slot;
+        return (
+          <Star
+            key={slot}
+            style={
+              lit ? { animationDelay: `${(slot - 1) * 140}ms` } : undefined
+            }
+            className={`h-4 w-4 transition-all ${
+              lit
+                ? "star-illuminated fill-amber-400 text-amber-500"
+                : "fill-slate-100 text-slate-300"
+            }`}
+          />
+        );
+      })}
+      <span
+        className={`ml-1 text-[10px] font-black uppercase tracking-wide ${
+          stars === 3
+            ? "text-amber-600"
+            : isCompleted
+            ? "text-slate-600"
+            : "text-slate-400"
+        }`}
+      >
+        {stars === 3
+          ? "3★ Dominado"
+          : stars > 0
+          ? `${stars}/3 ★`
+          : "0/3 ★"}
+      </span>
+    </div>
+  );
+}
+
 export function LessonPathTree({
   levelSlug,
   unit,
   lessons,
   recommendedLessonId,
 }: LessonPathTreeProps) {
+  const totalStarsEarned = lessons.reduce((acc, l) => acc + l.crowns, 0);
+  const maxSubjectStars = lessons.length * 3;
+
   return (
     <div className="overflow-hidden rounded-3xl border-2 border-slate-200 bg-white shadow-sm">
-      {/* Cabecera de la unidad */}
+      {/* Cabecera de la unidad con Ranking Global de Estrellas */}
       <div
         className={`bg-gradient-to-r ${BANNER_GRADIENT[levelSlug]} p-5 text-white`}
       >
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-extrabold uppercase tracking-wider text-white/80">
-            Ruta Interactiva de Lecciones
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-white/85">
+              4 Subtemas · 40 Ejercicios
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-black/20 px-2.5 py-0.5 text-xs font-black text-amber-200">
+              <Star className="h-3.5 w-3.5 fill-amber-300 text-amber-300" />
+              <span>
+                {totalStarsEarned} / {maxSubjectStars}
+              </span>
+            </span>
+          </div>
+
           {recommendedLessonId && (
             <Link
               href={`/lesson/${recommendedLessonId}`}
@@ -60,7 +119,7 @@ export function LessonPathTree({
         <p className="mt-1 text-xs text-white/90">{unit.description}</p>
       </div>
 
-      {/* Camino serpenteante de nodos */}
+      {/* Camino serpenteante de los 4 subtemas */}
       <div className="flex flex-col items-center space-y-8 py-10 px-4 bg-[radial-gradient(#e2e8f0_1.2px,transparent_1.2px)] [background-size:18px_18px]">
         {lessons.map((lesson, idx) => {
           const isLocked = lesson.status === "locked";
@@ -71,7 +130,9 @@ export function LessonPathTree({
           const nodeVisual = isLocked
             ? "bg-slate-200 border-slate-300 text-slate-400 cursor-not-allowed"
             : isCompleted
-            ? "bg-amber-400 border-amber-600 hover:bg-amber-300 text-amber-950"
+            ? lesson.crowns === 3
+              ? "bg-amber-400 border-amber-600 hover:bg-amber-300 text-amber-950 shadow-[0_0_24px_rgba(251,191,36,0.55)]"
+              : "bg-amber-300 border-amber-500 hover:bg-amber-200 text-amber-950"
             : NODE_UNLOCKED_STYLE[levelSlug];
 
           return (
@@ -90,7 +151,7 @@ export function LessonPathTree({
               {isLocked ? (
                 <div
                   aria-disabled="true"
-                  title="Completa la lección anterior para desbloquear este nodo"
+                  title="Completa el subtema anterior para desbloquear este nodo"
                   className={`relative flex h-20 w-20 items-center justify-center rounded-full border-b-[6px] ${nodeVisual}`}
                 >
                   <Lock className="h-7 w-7" />
@@ -110,16 +171,28 @@ export function LessonPathTree({
                     <Play className="ml-0.5 h-8 w-8 fill-current" />
                   )}
 
-                  {/* Insignia de coronas ganadas */}
+                  {/* Insignia de ranking de estrellas en esquina */}
                   <span className="absolute -bottom-1.5 -right-1.5 flex h-7 min-w-7 items-center justify-center gap-0.5 rounded-full border-2 border-white bg-amber-400 px-1.5 text-[11px] font-black text-amber-950 shadow">
-                    <Crown className="h-3 w-3 fill-current" />
+                    <Star
+                      className={`h-3 w-3 ${
+                        lesson.crowns > 0
+                          ? "fill-amber-950 text-amber-950"
+                          : "text-amber-800"
+                      }`}
+                    />
                     <span>{lesson.crowns}</span>
                   </span>
                 </Link>
               )}
 
-              {/* Tarjeta descriptiva del nodo */}
-              <div className="mt-3 max-w-[240px] text-center">
+              {/* Ranking de 3 estrellas iluminadas debajo del nodo */}
+              <StarRankingRow
+                stars={lesson.crowns}
+                isCompleted={isCompleted}
+              />
+
+              {/* Tarjeta descriptiva del subtema */}
+              <div className="mt-2 max-w-[250px] text-center">
                 <div className="text-sm font-extrabold leading-tight text-slate-900">
                   {lesson.title}
                 </div>
@@ -145,7 +218,7 @@ export function LessonPathTree({
                     href={`/lesson/${lesson.id}`}
                     className="mt-2.5 inline-flex items-center justify-center rounded-xl border-2 border-slate-200 bg-white px-3.5 py-1.5 text-xs font-extrabold text-slate-700 hover:border-emerald-400 hover:text-emerald-700 transition-colors"
                   >
-                    {isCompleted ? "Practicar de nuevo" : "Iniciar lección →"}
+                    {isCompleted ? "Mejorar estrellas" : "Iniciar subtema →"}
                   </Link>
                 )}
               </div>
