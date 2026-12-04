@@ -36,6 +36,8 @@ export default function HomePage() {
     progressList,
     pendingMistakesCount,
     activeSubjectId,
+    justCompletedLessonId,
+    clearJustCompletedLesson,
     setActiveLevel,
     setActiveSubject,
     togglePracticeMode,
@@ -138,6 +140,8 @@ export default function HomePage() {
                 unit={unit}
                 lessons={unitLessons}
                 recommendedLessonId={nextRecommended?.id ?? null}
+                justCompletedLessonId={justCompletedLessonId}
+                onAnimationConsumed={clearJustCompletedLesson}
               />
             );
           })}

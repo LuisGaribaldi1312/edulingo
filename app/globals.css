@@ -36,6 +36,39 @@
   }
 }
 
+@keyframes golden-dot-illuminate {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.25;
+    fill: #cbd5e1;
+    filter: drop-shadow(0 0 0 rgba(251, 191, 36, 0));
+  }
+  55% {
+    transform: scale(1.45);
+    opacity: 1;
+    fill: #fde047;
+    filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.95));
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+    fill: #f59e0b;
+    filter: drop-shadow(0 0 5px rgba(245, 158, 11, 0.75));
+  }
+}
+
+@keyframes golden-dot-pulse {
+  0%,
+  100% {
+    opacity: 0.85;
+    filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.6));
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 10px rgba(253, 224, 71, 0.98));
+  }
+}
+
 /* Botón táctil estilo Duolingo con relieve 3D accesible */
 @layer components {
   .btn-duo-primary {
@@ -49,5 +82,17 @@
   .star-illuminated {
     animation: star-illuminate 0.55s cubic-bezier(0.22, 1, 0.36, 1) both,
       star-shimmer 2.4s ease-in-out 0.6s infinite;
+  }
+
+  .golden-dot-animated {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: golden-dot-illuminate 0.45s cubic-bezier(0.22, 1, 0.36, 1) both,
+      golden-dot-pulse 2.2s ease-in-out 0.6s infinite;
+  }
+
+  .golden-dot-steady {
+    fill: #f59e0b;
+    filter: drop-shadow(0 0 4px rgba(245, 158, 11, 0.65));
   }
 }

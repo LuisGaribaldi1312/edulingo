@@ -42,6 +42,7 @@ import type {
 } from "@/types/edulingo";
 
 const STORAGE_KEY = "edulingo_student_state_v1";
+const JUST_COMPLETED_KEY = "edulingo_just_completed_lesson_v1";
 
 export type CloudSyncStatus =
   | "unconfigured"
@@ -78,6 +79,9 @@ interface EdulingoContextValue {
   mistakes: UserMistake[];
   pendingMistakesCount: number;
   activeSubjectId: string;
+  justCompletedLessonId: string | null;
+  clearJustCompletedLesson: () => void;
+  syncNow: () => Promise<void>;
   setActiveLevel: (slug: AcademicLevelSlug) => void;
   setActiveSubject: (levelSlug: AcademicLevelSlug, subjectId: string) => void;
   togglePracticeMode: (force?: boolean) => void;
@@ -169,13 +173,30 @@ export function EdulingoProvider({ children }: { children: React.ReactNode }) {
   const [syncStatus, setSyncStatus] = useState<CloudSyncStatus>(
     cloudConfigured ? "guest" : "unconfigured"
   );
+  const [justCompletedLessonId, setJustCompletedLessonId] = useState<
+    string | null
+  >(null);
 
   const stateRef = useRef<PersistedStudentState>(state);
   stateRef.current = state;
 
+  const clearJustCompletedLesson = useCallback(() => {
+    setJustCompletedLessonId(null);
+    try {
+      window.sessionStorage.removeItem(JUST_COMPLETED_KEY);
+    } catch {
+      // Ignorar
+    }
+  }, []);
+
   // 1. Hidratación local (Offline-First)
   useEffect(() => {
     try {
+      const pendingAnimLesson =
+        window.sessionStorage.getItem(JUST_COMPLETED_KEY);
+      if (pendingAnimLesson) {
+        setJustCompletedLessonId(pendingAnimLesson);
+      }
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<PersistedStudentState>;
@@ -301,6 +322,99 @@ export function EdulingoProvider({ children }: { children: React.ReactNode }) {
       authListener.subscription.unsubscribe();
     };
   }, [hydrated, cloudConfigured]);
+
+  const syncNow = useCallback(async () => {
+    if (!authUserId || !cloudConfigured) return;
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+
+    setSyncStatus("syncing");
+    try {
+      const cloudBundle = await fetchCloudStudentBundle(supabase, authUserId);
+      const currentLocal = stateRef.current;
+      const { mergedProfile, mergedProgress, mergedMistakes } =
+        mergeLocalAndCloudBundle({
+          userId: authUserId,
+          emailOrName: currentLocal.profile.displayName,
+          localProfile: currentLocal.profile,
+          localProgress: currentLocal.progressList,
+          localMistakes: currentLocal.mistakes,
+          cloud: cloudBundle,
+        });
+
+      setState((prev) => ({
+        ...prev,
+        profile: mergedProfile,
+        progressList: mergedProgress,
+        mistakes: mergedMistakes,
+      }));
+      setSyncStatus("synced");
+    } catch {
+      setSyncStatus("guest");
+    }
+  }, [authUserId, cloudConfigured]);
+
+  // 3. Sincronización automática multi-dispositivo (Supabase Realtime + Focus/Visibility)
+  useEffect(() => {
+    if (!hydrated || !cloudConfigured || !authUserId) return;
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === "visible") {
+        void syncNow();
+      }
+    };
+
+    window.addEventListener("focus", handleVisibilityOrFocus);
+    document.addEventListener("visibilitychange", handleVisibilityOrFocus);
+
+    const channel = supabase
+      .channel(`edulingo-sync-${authUserId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "user_profiles",
+          filter: `id=eq.${authUserId}`,
+        },
+        () => {
+          void syncNow();
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "user_lesson_progress",
+          filter: `user_id=eq.${authUserId}`,
+        },
+        () => {
+          void syncNow();
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "user_mistakes",
+          filter: `user_id=eq.${authUserId}`,
+        },
+        () => {
+          void syncNow();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      window.removeEventListener("focus", handleVisibilityOrFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
+      void supabase.removeChannel(channel);
+    };
+  }, [hydrated, cloudConfigured, authUserId, syncNow]);
 
   const syncProfileIfAuthenticated = useCallback(
     (nextProfile: UserProfile) => {
@@ -620,6 +734,13 @@ export function EdulingoProvider({ children }: { children: React.ReactNode }) {
         ],
       }));
 
+      setJustCompletedLessonId(params.lessonId);
+      try {
+        window.sessionStorage.setItem(JUST_COMPLETED_KEY, params.lessonId);
+      } catch {
+        // Ignorar
+      }
+
       if (authUserId) {
         const supabase = getSupabaseBrowserClient();
         if (supabase) {
@@ -652,6 +773,14 @@ export function EdulingoProvider({ children }: { children: React.ReactNode }) {
     setAuthUserId(null);
     setAuthEmail(null);
     setSyncStatus(cloudConfigured ? "guest" : "unconfigured");
+    const fresh = createDefaultState();
+    setState(fresh);
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+      window.sessionStorage.removeItem(JUST_COMPLETED_KEY);
+    } catch {
+      // Ignorar
+    }
   }, [cloudConfigured]);
 
   const resetDemoProgress = useCallback(() => {
@@ -689,6 +818,9 @@ export function EdulingoProvider({ children }: { children: React.ReactNode }) {
       mistakes: state.mistakes,
       pendingMistakesCount,
       activeSubjectId,
+      justCompletedLessonId,
+      clearJustCompletedLesson,
+      syncNow,
       setActiveLevel,
       setActiveSubject,
       togglePracticeMode,
@@ -715,6 +847,9 @@ export function EdulingoProvider({ children }: { children: React.ReactNode }) {
       state.mistakes,
       pendingMistakesCount,
       activeSubjectId,
+      justCompletedLessonId,
+      clearJustCompletedLesson,
+      syncNow,
       setActiveLevel,
       setActiveSubject,
       togglePracticeMode,

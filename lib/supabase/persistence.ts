@@ -142,7 +142,7 @@ export async function upsertCloudProfile(
   supabase: SupabaseClient,
   profile: UserProfile
 ): Promise<void> {
-  await supabase.from("user_profiles").upsert(
+  const { error } = await supabase.from("user_profiles").upsert(
     {
       id: profile.id,
       display_name: profile.displayName,
@@ -157,6 +157,9 @@ export async function upsertCloudProfile(
     },
     { onConflict: "id" }
   );
+  if (error) {
+    throw new Error(`Error al sincronizar perfil: ${error.message}`);
+  }
 }
 
 /**
@@ -167,7 +170,7 @@ export async function upsertCloudLessonProgress(
   userId: string,
   record: UserLessonProgress
 ): Promise<void> {
-  await supabase.from("user_lesson_progress").upsert(
+  const { error } = await supabase.from("user_lesson_progress").upsert(
     {
       user_id: userId,
       lesson_id: record.lessonId,
@@ -179,6 +182,9 @@ export async function upsertCloudLessonProgress(
     },
     { onConflict: "user_id,lesson_id" }
   );
+  if (error) {
+    throw new Error(`Error al sincronizar lección: ${error.message}`);
+  }
 }
 
 /**
@@ -189,7 +195,7 @@ export async function upsertCloudMistake(
   userId: string,
   mistake: UserMistake
 ): Promise<void> {
-  await supabase.from("user_mistakes").upsert(
+  const { error } = await supabase.from("user_mistakes").upsert(
     {
       user_id: userId,
       question_id: mistake.questionId,
@@ -202,6 +208,9 @@ export async function upsertCloudMistake(
     },
     { onConflict: "user_id,question_id" }
   );
+  if (error) {
+    throw new Error(`Error al sincronizar error Leitner: ${error.message}`);
+  }
 }
 
 /**
