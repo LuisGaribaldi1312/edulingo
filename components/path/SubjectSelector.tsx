@@ -17,16 +17,14 @@ import {
   Globe,
   Languages,
   Leaf,
+  Lock,
   PenTool,
   PieChart,
   Search,
   Sigma,
   TrendingUp,
 } from "lucide-react";
-import {
-  calculateSubjectCompletionPercent,
-  resolveLessonsWithStatus,
-} from "@/lib/progression";
+import { resolveSubjectsWithLockStatus } from "@/lib/progression";
 import type {
   AcademicLevel,
   Lesson,
@@ -100,6 +98,16 @@ export function SubjectSelector({
   onSelectSubject,
 }: SubjectSelectorProps) {
   const [searchQuery, setSearchQuery] = useState<string>("");
+
+  const subjectStatusMap = useMemo(() => {
+    const statuses = resolveSubjectsWithLockStatus(
+      subjects,
+      units,
+      lessons,
+      progressList
+    );
+    return new Map(statuses.map((st) => [st.subjectId, st]));
+  }, [subjects, units, lessons, progressList]);
 
   const filteredSubjects = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -197,38 +205,47 @@ export function SubjectSelector({
           </div>
         ) : (
           filteredSubjects.map((subject) => {
-            const isSelected = subject.id === activeSubjectId;
-            const unitIds = new Set(
-              units
-                .filter((u) => u.subjectId === subject.id)
-                .map((u) => u.id)
-            );
-            const subjectLessons = lessons.filter((l) => unitIds.has(l.unitId));
-            const resolved = resolveLessonsWithStatus(
-              subjectLessons,
-              progressList
-            );
-            const completion = calculateSubjectCompletionPercent(resolved);
-            const totalStars = resolved.reduce((acc, l) => acc + l.crowns, 0);
-            const maxStars = resolved.length * 3;
+            const status = subjectStatusMap.get(subject.id);
+            const isUnlocked = status?.isUnlocked ?? true;
+            const isCompleted = status?.isCompleted ?? false;
+            const completion = status?.completionPercent ?? 0;
+            const totalStars = status?.totalStars ?? 0;
+            const maxStars = status?.maxStars ?? 0;
+            const isSelected = isUnlocked && subject.id === activeSubjectId;
 
             return (
               <button
                 key={subject.id}
                 type="button"
-                onClick={() => onSelectSubject(subject.id)}
+                disabled={!isUnlocked}
+                onClick={() => {
+                  if (isUnlocked) onSelectSubject(subject.id);
+                }}
+                title={
+                  isUnlocked
+                    ? subject.name
+                    : `Completa "${status?.previousSubjectName ?? "la materia anterior"}" al 100% (≥70% por lección) para desbloquear`
+                }
                 className={`w-full rounded-2xl border-2 p-3.5 text-left transition-all ${
-                  isSelected
+                  !isUnlocked
+                    ? "border-slate-200 bg-slate-100/80 opacity-70 cursor-not-allowed"
+                    : isSelected
                     ? "border-slate-800 border-b-4 bg-slate-50 shadow-sm"
                     : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70"
                 }`}
               >
                 <div className="flex items-start gap-3">
                   <div
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-sm"
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-sm ${
+                      !isUnlocked ? "grayscale opacity-60" : ""
+                    }`}
                     style={{ backgroundColor: subject.colorHex }}
                   >
-                    {renderSubjectIcon(subject.iconName)}
+                    {!isUnlocked ? (
+                      <Lock className="h-5 w-5" />
+                    ) : (
+                      renderSubjectIcon(subject.iconName)
+                    )}
                   </div>
 
                   <div className="min-w-0 flex-1">
@@ -236,12 +253,25 @@ export function SubjectSelector({
                       <h3 className="text-xs sm:text-sm font-extrabold leading-snug text-slate-900">
                         {subject.orderIndex}. {subject.name}
                       </h3>
-                      <span className="shrink-0 rounded-lg bg-slate-100 px-2 py-0.5 text-[11px] font-extrabold text-slate-700">
-                        {completion}%
-                      </span>
+                      {!isUnlocked ? (
+                        <span className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-slate-200 px-2 py-0.5 text-[10px] font-extrabold text-slate-600">
+                          <Lock className="h-3 w-3" />
+                          <span>Bloqueada</span>
+                        </span>
+                      ) : isCompleted ? (
+                        <span className="shrink-0 rounded-lg bg-emerald-100 px-2 py-0.5 text-[11px] font-extrabold text-emerald-800">
+                          ✓ 100%
+                        </span>
+                      ) : (
+                        <span className="shrink-0 rounded-lg bg-slate-100 px-2 py-0.5 text-[11px] font-extrabold text-slate-700">
+                          {completion}%
+                        </span>
+                      )}
                     </div>
                     <p className="mt-1 line-clamp-2 text-[11px] text-slate-600">
-                      {subject.description}
+                      {!isUnlocked && status?.previousSubjectName
+                        ? `Completa "${status.previousSubjectName}" (≥70% por lección) para desbloquear.`
+                        : subject.description}
                     </p>
 
                     <div className="mt-2 flex items-center justify-between gap-2">

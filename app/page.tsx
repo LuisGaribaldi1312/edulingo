@@ -30,6 +30,7 @@ import {
 import {
   getNextRecommendedLesson,
   resolveLessonsWithStatus,
+  resolveSubjectsWithLockStatus,
 } from "@/lib/progression";
 import { useEdulingo } from "@/lib/store/edulingo-store";
 import type { UniversityCareerSlug } from "@/types/edulingo";
@@ -72,11 +73,29 @@ export default function HomePage() {
     return filtered.sort((a, b) => a.orderIndex - b.orderIndex);
   }, [activeLevel.slug, activeCareer]);
 
-  const selectedSubject = useMemo(
+  const subjectLockStatuses = useMemo(
     () =>
-      levelSubjects.find((s) => s.id === activeSubjectId) ?? levelSubjects[0],
-    [levelSubjects, activeSubjectId]
+      resolveSubjectsWithLockStatus(
+        levelSubjects,
+        SEED_UNITS,
+        SEED_LESSONS,
+        progressList
+      ),
+    [levelSubjects, progressList]
   );
+
+  const selectedSubject = useMemo(() => {
+    const unlockedIds = new Set(
+      subjectLockStatuses.filter((s) => s.isUnlocked).map((s) => s.subjectId)
+    );
+    const candidate = levelSubjects.find((s) => s.id === activeSubjectId);
+    if (candidate && unlockedIds.has(candidate.id)) {
+      return candidate;
+    }
+    return (
+      levelSubjects.find((s) => unlockedIds.has(s.id)) ?? levelSubjects[0]
+    );
+  }, [levelSubjects, activeSubjectId, subjectLockStatuses]);
 
   const subjectUnits = useMemo(() => {
     if (!selectedSubject) return [];

@@ -1,6 +1,8 @@
 import type {
   Lesson,
   LessonStatus,
+  Subject,
+  Unit,
   UserLessonProgress,
 } from "@/types/edulingo";
 
@@ -165,4 +167,108 @@ export function calculateSubjectCompletionPercent(
     100,
     Math.max(0, Math.round((completedCount / orderedLessons.length) * 100))
   );
+}
+
+export interface ResolvedSubjectStatus {
+  subjectId: string;
+  isUnlocked: boolean;
+  isCompleted: boolean;
+  completionPercent: number;
+  totalStars: number;
+  maxStars: number;
+  previousSubjectName?: string;
+}
+
+/**
+ * Resuelve el bloqueo secuencial de materias dentro de un nivel o carrera:
+ * la materia 1 siempre está desbloqueada y la materia N solo se desbloquea
+ * cuando la materia N-1 alcanza el 100% de sus lecciones aprobadas (>= 70%).
+ */
+export function resolveSubjectsWithLockStatus(
+  subjects: readonly Subject[],
+  units: readonly Unit[],
+  lessons: readonly Lesson[],
+  progressList: readonly UserLessonProgress[]
+): ResolvedSubjectStatus[] {
+  const sortedSubjects = [...subjects].sort(
+    (a, b) => a.orderIndex - b.orderIndex
+  );
+
+  const unitsBySubject = new Map<string, Set<string>>();
+  for (const unit of units) {
+    let set = unitsBySubject.get(unit.subjectId);
+    if (!set) {
+      set = new Set<string>();
+      unitsBySubject.set(unit.subjectId, set);
+    }
+    set.add(unit.id);
+  }
+
+  const results: ResolvedSubjectStatus[] = [];
+
+  for (let i = 0; i < sortedSubjects.length; i += 1) {
+    const subject = sortedSubjects[i]!;
+    const unitIds = unitsBySubject.get(subject.id) ?? new Set<string>();
+    const subjectLessons = lessons.filter((l) => unitIds.has(l.unitId));
+    const resolved = resolveLessonsWithStatus(subjectLessons, progressList);
+    const completionPercent = calculateSubjectCompletionPercent(resolved);
+    const totalStars = resolved.reduce((acc, l) => acc + l.crowns, 0);
+    const maxStars = resolved.length * 3;
+    const isCompleted = resolved.length > 0 && completionPercent === 100;
+
+    const prevStatus = i > 0 ? results[i - 1] : undefined;
+    const prevSubject = i > 0 ? sortedSubjects[i - 1] : undefined;
+    const isUnlocked = i === 0 || Boolean(prevStatus?.isCompleted);
+
+    results.push({
+      subjectId: subject.id,
+      isUnlocked,
+      isCompleted,
+      completionPercent,
+      totalStars,
+      maxStars,
+      previousSubjectName: prevSubject?.name,
+    });
+  }
+
+  return results;
+}
+
+/**
+ * Verifica si la materia a la que pertenece una lección está desbloqueada
+ * según la progresión secuencial del nivel o carrera universitaria.
+ */
+export function isSubjectUnlockedForLesson(
+  lessonId: string,
+  allSubjects: readonly Subject[],
+  units: readonly Unit[],
+  lessons: readonly Lesson[],
+  progressList: readonly UserLessonProgress[]
+): { unlocked: boolean; previousSubjectName?: string } {
+  const lesson = lessons.find((l) => l.id === lessonId);
+  if (!lesson) return { unlocked: true };
+  const unit = units.find((u) => u.id === lesson.unitId);
+  if (!unit) return { unlocked: true };
+  const subject = allSubjects.find((s) => s.id === unit.subjectId);
+  if (!subject) return { unlocked: true };
+
+  const peerSubjects = allSubjects.filter((s) =>
+    subject.levelSlug === "universidad"
+      ? s.levelSlug === "universidad" && s.careerSlug === subject.careerSlug
+      : s.levelSlug === subject.levelSlug
+  );
+
+  const statuses = resolveSubjectsWithLockStatus(
+    peerSubjects,
+    units,
+    lessons,
+    progressList
+  );
+  const current = statuses.find((st) => st.subjectId === subject.id);
+  if (!current) return { unlocked: true };
+
+  return {
+    unlocked: current.isUnlocked,
+    previousSubjectName: current.previousSubjectName,
+  };
 }

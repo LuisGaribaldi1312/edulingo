@@ -38,8 +38,9 @@ import {
   gradeQuestion,
   type UserAnswer,
 } from "@/lib/grading";
-import { SEED_LESSONS, SEED_UNITS } from "@/data/seed";
+import { SEED_LESSONS, SEED_SUBJECTS, SEED_UNITS } from "@/data/seed";
 import {
+  isSubjectUnlockedForLesson,
   MIN_PASSING_SCORE_PERCENT,
   resolveLessonsWithStatus,
 } from "@/lib/progression";
@@ -73,15 +74,27 @@ export function LessonPlayer({
     completeLessonSession,
   } = useEdulingo();
 
+  const subjectLockInfo = useMemo(() => {
+    if (!hydrated) return { unlocked: true };
+    return isSubjectUnlockedForLesson(
+      lesson.id,
+      SEED_SUBJECTS,
+      SEED_UNITS,
+      SEED_LESSONS,
+      progressList
+    );
+  }, [hydrated, lesson.id, progressList]);
+
   const isLessonLocked = useMemo(() => {
     if (!hydrated || !subject) return false;
+    if (!subjectLockInfo.unlocked) return true;
     const unitIds = new Set(
       SEED_UNITS.filter((u) => u.subjectId === subject.id).map((u) => u.id)
     );
     const subjectLessons = SEED_LESSONS.filter((l) => unitIds.has(l.unitId));
     const resolved = resolveLessonsWithStatus(subjectLessons, progressList);
     return resolved.find((l) => l.id === lesson.id)?.status === "locked";
-  }, [hydrated, subject, progressList, lesson.id]);
+  }, [hydrated, subject, subjectLockInfo.unlocked, progressList, lesson.id]);
 
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [correctCount, setCorrectCount] = useState<number>(0);
@@ -212,15 +225,32 @@ export function LessonPlayer({
             <Lock className="h-8 w-8" />
           </div>
           <h1 className="mt-4 text-xl sm:text-2xl font-black text-slate-900">
-            Lección bloqueada
+            {subjectLockInfo.unlocked ? "Lección bloqueada" : "Materia bloqueada"}
           </h1>
           <p className="mt-2 text-sm font-semibold text-slate-600">
-            Debes completar y aprobar la lección anterior de{" "}
-            <span className="font-extrabold text-slate-900">
-              {subject?.name ?? "esta materia"}
-            </span>{" "}
-            con al menos <strong>{MIN_PASSING_SCORE_PERCENT}%</strong> de
-            aciertos para desbloquear estos ejercicios.
+            {!subjectLockInfo.unlocked ? (
+              <>
+                Debes completar la materia anterior{" "}
+                <span className="font-extrabold text-slate-900">
+                  {subjectLockInfo.previousSubjectName ?? ""}
+                </span>{" "}
+                aprobando todas sus lecciones con al menos{" "}
+                <strong>{MIN_PASSING_SCORE_PERCENT}%</strong> para desbloquear{" "}
+                <span className="font-extrabold text-slate-900">
+                  {subject?.name ?? "esta materia"}
+                </span>
+                .
+              </>
+            ) : (
+              <>
+                Debes completar y aprobar la lección anterior de{" "}
+                <span className="font-extrabold text-slate-900">
+                  {subject?.name ?? "esta materia"}
+                </span>{" "}
+                con al menos <strong>{MIN_PASSING_SCORE_PERCENT}%</strong> de
+                aciertos para desbloquear estos ejercicios.
+              </>
+            )}
           </p>
           <Link href="/" className="btn-duo-primary mt-6 w-full">
             Volver a la Ruta de Aprendizaje

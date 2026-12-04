@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { SEED_LESSONS, SEED_QUESTIONS } from "@/data/seed";
+import {
+  SEED_LESSONS,
+  SEED_QUESTIONS,
+  SEED_SUBJECTS,
+  SEED_UNITS,
+} from "@/data/seed";
 import {
   calculateLessonXp,
   calculateStudentLevel,
@@ -12,6 +17,7 @@ import {
   calculateSubjectCompletionPercent,
   getNextRecommendedLesson,
   resolveLessonsWithStatus,
+  resolveSubjectsWithLockStatus,
 } from "@/lib/progression";
 import type {
   FillBlankQuestion,
@@ -259,5 +265,54 @@ describe("Fase 2 - Progresión de Ruta (lib/progression.ts)", () => {
     const unlocked = resolveLessonsWithStatus(primariaLessons, passedAttempt);
     expect(unlocked[0]?.status).toBe("completed");
     expect(unlocked[1]?.status).toBe("available");
+  });
+
+  it("desbloquea únicamente la primera materia y bloquea las demás hasta completar la anterior al 100% (>=70%)", () => {
+    const primariaSubjects = SEED_SUBJECTS.filter(
+      (s) => s.levelSlug === "primaria"
+    ).slice(0, 3);
+
+    const initialStatuses = resolveSubjectsWithLockStatus(
+      primariaSubjects,
+      SEED_UNITS,
+      SEED_LESSONS,
+      []
+    );
+    expect(initialStatuses[0]?.isUnlocked).toBe(true);
+    expect(initialStatuses[1]?.isUnlocked).toBe(false);
+    expect(initialStatuses[2]?.isUnlocked).toBe(false);
+
+    // Completar todas las lecciones de la materia 1 con >= 70%
+    const firstSubjectUnitIds = new Set(
+      SEED_UNITS.filter((u) => u.subjectId === primariaSubjects[0]!.id).map(
+        (u) => u.id
+      )
+    );
+    const firstSubjectLessons = SEED_LESSONS.filter((l) =>
+      firstSubjectUnitIds.has(l.unitId)
+    );
+    const completedFirstSubject: UserLessonProgress[] = firstSubjectLessons.map(
+      (l, idx) => ({
+        id: `prog-s1-${idx}`,
+        userId: "u-1",
+        lessonId: l.id,
+        status: "completed",
+        crowns: 2,
+        bestScorePercent: 80,
+        attemptsCount: 1,
+        completedAt: "2026-12-03T12:00:00Z",
+        updatedAt: "2026-12-03T12:00:00Z",
+      })
+    );
+
+    const afterFirstSubject = resolveSubjectsWithLockStatus(
+      primariaSubjects,
+      SEED_UNITS,
+      SEED_LESSONS,
+      completedFirstSubject
+    );
+    expect(afterFirstSubject[0]?.isCompleted).toBe(true);
+    expect(afterFirstSubject[1]?.isUnlocked).toBe(true);
+    expect(afterFirstSubject[2]?.isUnlocked).toBe(false);
   });
 });
